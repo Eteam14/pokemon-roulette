@@ -378,7 +378,7 @@ var TYPE_COLORS = {
 'エスパー':'#F95587','むし':'#A6B91A','いわ':'#B6A136','ゴースト':'#735797','ドラゴン':'#6F35FC',
 'あく':'#705746','はがね':'#8E9BB5','フェアリー':'#D685AD'
 };
-var state = { idx:0, results:[null,null,null,null,null,null], spinning:false, landed:false, current:1, rerolls:2, timer:null, sound:true, finished:false};
+var state = { idx:0, results:[null,null,null,null,null,null], spinning:false, landed:false, current:1, rerolls:2, timer:null, sound:true, finished:false, stopping:false, gen:0};
 var $ = function(id){ return document.getElementById(id);};
 var dexNum=$('dexNum'), dexName=$('dexName'), mainBtn=$('mainBtn'), nextBtn=$('nextBtn'), revealCard=$('revealCard'), stageEl=$('stage');
 
@@ -553,7 +553,7 @@ tr.innerHTML='<th>'+s.label+'</th>'+
 '<td style="min-width:90px;"><div class="'+(r?barClass(r.value):'bar')+'"><i style="width:'+(r?Math.min(r.value/180*100,100):0)+'%"></i></div></td>'+
 '<td class="from">'+(r?('<span class="fname">No.'+r.dex+' '+r.name+'</span> の'+s.label+'を引き継ぎ'):'まだ決まっていません')+'</td>';
 var td=document.createElement('td'); td.className='reroll';
-var btn=document.createElement('button'); btn.type='button'; btn.textContent='↻ 引き直し'; btn.disabled=!(r&&state.rerolls>0);
+var btn=document.createElement('button'); btn.type='button'; btn.textContent='↻ 引き直し'; btn.disabled=!(r&&state.rerolls>0&&!state.spinning&&!state.stopping&&state.results.slice(0,i).every(function(x){return !!x;}));
 btn.addEventListener('click',function(){ reroll(i);});
 td.appendChild(btn); tr.appendChild(td); tb.appendChild(tr);
 });
@@ -562,7 +562,8 @@ function refresh(){
 buildProgress(); buildRows();
 $('nowStat').textContent = state.finished? '完成': STATS[state.idx].label;
 nextBtn.disabled =!(state.landed &&!state.finished);
-nextBtn.textContent = state.idx===5? '結果を見る →': 'つぎの種族値へ →';
+var toFinish=true; for(var k=state.idx+1;k<6;k++){ if(!state.results[k]){ toFinish=false; break; } }
+nextBtn.textContent = toFinish? '結果を見る →': 'つぎの種族値へ →';
 }
 
 /* ================= sequential counter (1, 2, 3, ... in order) ================= */
@@ -573,14 +574,15 @@ dexNum.textContent=state.current;
 dexName.innerHTML='<span class="no">No.'+p.n+'</span>'+p.name;
 }
 function startSpin(){
-if(state.spinning||state.finished) return;
-state.spinning=true; state.landed=false;
+if(state.spinning||state.stopping||state.finished) return;
+state.spinning=true; state.landed=false; state.gen++;
 revealCard.className='reveal-card'; revealCard.style.opacity=0;
 dexNum.classList.remove('landed');
 dexNum.style.setProperty('--blur','2.2px');
 dexName.textContent='1から順番にカウント中… 狙いの番号でストップ！';
 setMain('ストップ','STOP','stop'); mainBtn.disabled=false;
 nextBtn.disabled=true;
+refresh();
 spinStartSnd();
 clearInterval(state.timer);
 if(state.timer) cancelAnimationFrame(state.timer);
@@ -598,12 +600,14 @@ state.timer=requestAnimationFrame(spinFrame);
 state.timer=requestAnimationFrame(spinFrame);
 }
 function stopSpin(){
-if(!state.spinning) return;
-state.spinning=false;
+if(!state.spinning||state.stopping) return;
+state.spinning=false; state.stopping=true; mainBtn.disabled=true;
+refresh();
 clearInterval(state.timer);
 if(state.timer) cancelAnimationFrame(state.timer);
-var delay=14, total=0;
+var delay=14, total=0; var g=state.gen;
 function slow(){
+if(g!==state.gen||!state.stopping) return;
 nextDex(); showDex();
 var k=Math.min(delay/430,1);
 tickSnd(k);
@@ -615,6 +619,7 @@ else { dexNum.style.setProperty('--blur','0px'); land();}
 setTimeout(slow,delay);
 }
 function land(){
+state.stopping=false;
 var p=POKE[state.current-1];
 var i=state.idx;
 dexNum.textContent=p.n;
@@ -624,7 +629,7 @@ landSnd();
 stageEl.classList.remove('shake'); void stageEl.offsetWidth; stageEl.classList.add('shake');
 state.results[i]={ dex:p.n, name:p.name, value:p.stats[i], types:p.types};
 mainBtn.disabled=true; setMain('決定','LOCKED','stop');
-setTimeout(function(){ reveal(p,i);},720);
+var g=state.gen; setTimeout(function(){ if(g===state.gen) reveal(p,i); },720);
 refresh();
 }
 function reveal(p,i){
@@ -650,9 +655,11 @@ state.landed=true;
 refresh();
 }
 function next(){
-if(!state.landed) return;
-if(state.idx===5){ finish(); return;}
-state.idx++; state.landed=false;
+if(!state.landed||state.spinning||state.stopping) return;
+var n=state.idx+1;
+while(n<6&&state.results[n]) n++;
+if(n>=6){ finish(); return;}
+state.idx=n; state.landed=false; state.gen++;
 revealCard.className='reveal-card'; revealCard.style.opacity=0;
 dexNum.textContent='???'; dexNum.classList.remove('landed');
 dexName.textContent=STATS[state.idx].label+'の番です。スタートを押そう';
@@ -660,8 +667,10 @@ setMain('スタート','START','start'); mainBtn.disabled=false;
 refresh();
 }
 function reroll(i){
-if(state.rerolls<=0||state.spinning) return;
-state.rerolls--;
+if(state.rerolls<=0||state.spinning||state.stopping) return;
+if(!state.results[i]) return;
+for(var k=0;k<i;k++){ if(!state.results[k]) return; }
+state.rerolls--; state.gen++;
 state.idx=i; state.finished=false;
 $('resultPanel').classList.remove('show');
 state.results[i]=null; state.landed=false;
@@ -675,7 +684,7 @@ function resetAll(){
 clearInterval(state.timer);
 if(state.timer) cancelAnimationFrame(state.timer);
 var snd=state.sound;
-state={ idx:0, results:[null,null,null,null,null,null], spinning:false, landed:false, current:1, rerolls:2, timer:null, sound:snd, finished:false};
+state={ idx:0, results:[null,null,null,null,null,null], spinning:false, landed:false, current:1, rerolls:2, timer:null, sound:snd, finished:false, stopping:false, gen:(state.gen||0)+1};
 revealCard.className='reveal-card'; revealCard.style.opacity=0;
 dexNum.textContent='???'; dexNum.classList.remove('landed');
 dexNum.style.setProperty('--blur','0px');
@@ -835,7 +844,7 @@ setTimeout(function(){ $('resultPanel').scrollIntoView({behavior:'smooth', block
 
 /* ================= misc ================= */
 function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},2400);}
-mainBtn.addEventListener('click',function(){ ac(); pressSnd(); if(state.spinning) stopSpin(); else if(!state.landed) startSpin();});
+mainBtn.addEventListener('click',function(){ if(state.stopping) return; ac(); pressSnd(); if(state.spinning) stopSpin(); else if(!state.landed) startSpin();});
 nextBtn.addEventListener('click',next);
 $('resetBtn').addEventListener('click',resetAll);
 $('againBtn').addEventListener('click',function(){ resetAll(); window.scrollTo({top:0,behavior:'smooth'});});
@@ -859,6 +868,7 @@ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writ
 else toast('この環境ではコピーできませんでした');
 });
 document.addEventListener('keydown',function(e){
+if(e.repeat) return;
 if(e.code==='Space'&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='BUTTON'){ e.preventDefault(); mainBtn.click();}
 });
 refresh();
