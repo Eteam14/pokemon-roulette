@@ -583,20 +583,32 @@ setMain('ストップ','STOP','stop'); mainBtn.disabled=false;
 nextBtn.disabled=true;
 spinStartSnd();
 clearInterval(state.timer);
+if(state.timer) cancelAnimationFrame(state.timer);
 state.current=1; showDex();
-state.timer=setInterval(function(){ nextDex(); showDex(); tickSnd(0);},34);
+var spinLast=performance.now(), spinCarry=0, spinLastTick=0;
+var SPIN_RATE=1025/3000;
+function spinFrame(now){
+if(!state.spinning) return;
+var dt=now-spinLast; spinLast=now; if(dt>100) dt=100; if(dt<0) dt=0;
+spinCarry+=dt*SPIN_RATE;
+var steps=Math.floor(spinCarry);
+if(steps>0){ spinCarry-=steps; for(var s=0;s<steps;s++) nextDex(); showDex(); if(now-spinLastTick>50){ spinLastTick=now; tickSnd(0);} }
+state.timer=requestAnimationFrame(spinFrame);
+}
+state.timer=requestAnimationFrame(spinFrame);
 }
 function stopSpin(){
 if(!state.spinning) return;
 state.spinning=false;
 clearInterval(state.timer);
-var delay=46, total=0;
+if(state.timer) cancelAnimationFrame(state.timer);
+var delay=14, total=0;
 function slow(){
 nextDex(); showDex();
 var k=Math.min(delay/430,1);
 tickSnd(k);
 dexNum.style.setProperty('--blur',(2.2*(1-k)).toFixed(2)+'px');
-total+=delay; delay*=1.17;
+total+=delay; delay*=1.28;
 if(delay<430){ setTimeout(slow,delay);}
 else { dexNum.style.setProperty('--blur','0px'); land();}
 }
@@ -661,6 +673,7 @@ refresh();
 }
 function resetAll(){
 clearInterval(state.timer);
+if(state.timer) cancelAnimationFrame(state.timer);
 var snd=state.sound;
 state={ idx:0, results:[null,null,null,null,null,null], spinning:false, landed:false, current:1, rerolls:2, timer:null, sound:snd, finished:false};
 revealCard.className='reveal-card'; revealCard.style.opacity=0;
