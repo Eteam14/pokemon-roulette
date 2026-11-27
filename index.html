@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>オリジナルポケモン種族値ルーレット</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+* { box-sizing: border-box; }
+:root{
+  --bg:#eceef2; --bg2:#dfe3ea;
+  --panel:#ffffff; --panel2:#f4f5f8;
+  --ink:#191b26; --muted:#5d6274; --line:#d8dce4;
+  --red:#d92b1c; --red-d:#9c1a0e; --gold:#e3a81c; --gold-l:#ffd34d; --blue:#2569c9;
+  --stage1:#232c52; --stage2:#0a0e22; --stage-ink:#f4f2ea;
+  --shadow:0 18px 44px rgba(16,20,40,.16), 0 3px 10px rgba(16,20,40,.08);
+  --bar-track:#e3e6ee;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#07080f; --bg2:#0b0d18;
+    --panel:#141827; --panel2:#1a1f33;
+    --ink:#eef0f8; --muted:#9aa1b8; --line:#2a3049;
+    --shadow:0 18px 44px rgba(0,0,0,.55), 0 3px 10px rgba(0,0,0,.4);
+    --bar-track:#232842;
+  }
+}
+html{ scroll-behavior:smooth; }
+body{
+  margin:0; color:var(--ink);
+  background:
+    radial-gradient(1100px 480px at 50% -120px, rgba(227,168,28,.10), transparent 60%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+  font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{ max-width:1240px; margin:0 auto; padding:18px 16px 36px; }
+
+/* ---------- header ---------- */
+.masthead{ text-align:center; margin:0 0 14px; }
+.masthead .kicker{ font-family:"Oswald",sans-serif; font-size:12px; font-weight:600; letter-spacing:.42em; color:var(--red); text-transform:uppercase; }
+h1{ font-size:clamp(25px,5vw,36px); font-weight:900; margin:6px 0 6px; letter-spacing:.03em; line-height:1.25; }
+h1 .accent{ color:var(--red); }
+.rule{ width:64px; height:4px; border-radius:2px; margin:0 auto 10px; background:linear-gradient(90deg,var(--red),var(--gold)); }
+.lede{ color:var(--muted); margin:0 auto; max-width:640px; font-size:14px; line-height:1.7; }
+.lede b{ color:var(--ink); }
+
+/* ---------- stage ---------- */
+.stage{
+  position:relative; overflow:hidden; border-radius:28px; color:var(--stage-ink);
+  background:
+    radial-gradient(130% 90% at 50% -10%, #3a4783 0%, var(--stage1) 42%, var(--stage2) 100%);
+  padding:20px 18px 22px; text-align:center;
+  box-shadow:0 30px 60px rgba(5,8,25,.45), inset 0 1px 0 rgba(255,255,255,.14), inset 0 -30px 60px rgba(0,0,0,.35);
+  border:1px solid rgba(255,255,255,.08);
+}
+.stage::before{ /* floor glow */
+  content:""; position:absolute; left:50%; bottom:-46%; width:130%; height:70%; transform:translateX(-50%);
+  background:radial-gradient(50% 50% at 50% 50%, rgba(255,196,48,.20), transparent 70%); pointer-events:none;
+}
+.stage::after{ /* fine grid texture */
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:.5;
+  background:
+    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(80% 70% at 50% 40%, #000 30%, transparent 100%);
+  -webkit-mask-image:radial-gradient(80% 70% at 50% 40%, #000 30%, transparent 100%);
+}
+.stage.shake{ animation:shake .38s cubic-bezier(.36,.07,.19,.97); }
+@keyframes shake{ 10%,90%{transform:translateX(-1px);} 20%,80%{transform:translateX(2px);} 30%,50%,70%{transform:translateX(-4px);} 40%,60%{transform:translateX(4px);} }
+.flash{ position:absolute; inset:0; background:#fff8e6; opacity:0; pointer-events:none; z-index:6; }
+.flash.go{ animation:flashA .5s ease-out; }
+@keyframes flashA{ 0%{opacity:0;} 12%{opacity:.85;} 100%{opacity:0;} }
+.stage > *{ position:relative; z-index:2; }
+
+.sound-toggle{
+  position:absolute; top:16px; right:16px; z-index:8;
+  display:inline-flex; align-items:center; gap:7px;
+  background:rgba(10,13,30,.45); border:1px solid rgba(255,255,255,.28); color:#fff;
+  border-radius:999px; padding:7px 14px; font-family:"Oswald",sans-serif; font-weight:600;
+  font-size:12px; letter-spacing:.14em; cursor:pointer; backdrop-filter:blur(6px);
+  transition:border-color .2s, background .2s;
+}
+.sound-toggle:hover{ border-color:var(--gold-l); }
+.sound-toggle svg{ width:15px; height:15px; fill:currentColor; }
+.sound-toggle .off-line{ display:none; }
+.sound-toggle.muted .off-line{ display:block; }
+.sound-toggle.muted .waves{ display:none; }
+
+/* progress track */
+.progress{ display:flex; align-items:flex-start; justify-content:center; gap:0; margin:0 auto 12px; max-width:560px; }
+.pstep{ flex:1; display:flex; flex-direction:column; align-items:center; gap:7px; position:relative; font-size:12px; font-weight:700; color:rgba(255,255,255,.55); }
+.pstep::before{ content:""; position:absolute; top:9px; left:-50%; width:100%; height:2px; background:rgba(255,255,255,.18); z-index:0; }
+.pstep:first-child::before{ display:none; }
+.pstep .dot{ width:20px; height:20px; border-radius:50%; border:2px solid rgba(255,255,255,.35); background:#171d3a; z-index:1; display:flex; align-items:center; justify-content:center; font-family:"Oswald",sans-serif; font-size:11px; font-weight:700; color:transparent; transition:all .3s; }
+.pstep .plabel{ letter-spacing:.06em; }
+.pstep .pval{ font-family:"Oswald",sans-serif; font-size:13px; font-weight:600; color:var(--gold-l); min-height:16px; }
+.pstep.active{ color:#fff; }
+.pstep.active .dot{ border-color:var(--gold-l); box-shadow:0 0 0 5px rgba(255,211,77,.18), 0 0 18px rgba(255,211,77,.55); animation:pulseDot 1.1s ease-in-out infinite; }
+@keyframes pulseDot{ 0%,100%{ box-shadow:0 0 0 4px rgba(255,211,77,.16), 0 0 14px rgba(255,211,77,.45);} 50%{ box-shadow:0 0 0 8px rgba(255,211,77,.05), 0 0 24px rgba(255,211,77,.7);} }
+.pstep.done{ color:rgba(255,255,255,.85); }
+.pstep.done .dot{ background:linear-gradient(180deg,var(--gold-l),var(--gold)); border-color:#ffe9a3; color:#4a3200; }
+.pstep.done::before{ background:linear-gradient(90deg,var(--gold),rgba(255,211,77,.4)); }
+
+.now-label{ font-size:12.5px; letter-spacing:.34em; color:rgba(255,255,255,.66); font-weight:700; }
+.now-stat{ font-size:clamp(28px,6vw,42px); font-weight:900; margin:4px 0 2px; letter-spacing:.04em; }
+.now-stat .unit{ color:var(--gold-l); font-size:.52em; font-weight:700; letter-spacing:.18em; margin-left:.35em; vertical-align:.35em; }
+
+/* number display */
+.display{
+  position:relative; margin:6px auto 2px; width:min(430px,92%);
+  padding:8px 10px 10px; border-radius:20px;
+  background:linear-gradient(180deg, rgba(4,6,18,.72), rgba(10,14,34,.55));
+  border:1px solid rgba(255,255,255,.13);
+  box-shadow:inset 0 2px 14px rgba(0,0,0,.75), inset 0 -1px 0 rgba(255,255,255,.07), 0 10px 30px rgba(0,0,0,.3);
+}
+.display::before{ /* rotating ring */
+  content:""; position:absolute; left:50%; top:50%; width:230px; height:230px; transform:translate(-50%,-50%);
+  border-radius:50%; pointer-events:none; opacity:.5;
+  background:conic-gradient(from 0deg, transparent 0 40%, rgba(255,211,77,.35) 50%, transparent 60% 100%);
+  animation:ringspin 7s linear infinite;
+  mask-image:radial-gradient(closest-side, transparent 78%, #000 79%, #000 92%, transparent 93%);
+  -webkit-mask-image:radial-gradient(closest-side, transparent 78%, #000 79%, #000 92%, transparent 93%);
+}
+@keyframes ringspin{ to{ transform:translate(-50%,-50%) rotate(360deg); } }
+.dexnum{
+  font-family:"Oswald",sans-serif; font-variant-numeric:tabular-nums; font-weight:700;
+  font-size:clamp(64px,16vw,104px); line-height:1; letter-spacing:.01em;
+  color:#f5f1e6; text-shadow:0 4px 0 rgba(0,0,0,.45), 0 0 46px rgba(140,170,255,.28);
+  filter:blur(var(--blur,0px)); will-change:filter,transform;
+}
+.dexnum.landed{
+  animation:landA .5s cubic-bezier(.16,2.2,.4,1);
+  background:linear-gradient(180deg,#fff3c4 5%, var(--gold-l) 38%, var(--gold) 62%, #a86e00 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  text-shadow:none; filter:drop-shadow(0 5px 0 rgba(90,55,0,.55)) drop-shadow(0 0 34px rgba(255,196,48,.5));
+}
+@keyframes landA{ 0%{ transform:scale(1.45); } 100%{ transform:scale(1); } }
+.dexname{ min-height:27px; font-size:16.5px; font-weight:700; color:rgba(255,255,255,.92); margin-top:8px; }
+.dexname .no{ font-family:"Oswald",sans-serif; color:var(--gold-l); font-weight:600; margin-right:.4em; }
+
+/* reveal */
+.reveal-card{ position:relative; margin:10px auto 0; max-width:460px; padding:8px 14px 6px; opacity:0; transform:scale(.55) translateY(16px); pointer-events:none; }
+.reveal-card.boom{ animation:boomA .65s cubic-bezier(.16,1.9,.35,1) forwards; pointer-events:auto; }
+@keyframes boomA{ 0%{opacity:0; transform:scale(.5) translateY(26px) rotate(-2.5deg);} 55%{opacity:1; transform:scale(1.06) translateY(-4px) rotate(.8deg);} 100%{opacity:1; transform:scale(1) translateY(0) rotate(0);} }
+.artwrap{ position:relative; width:min(168px,48vw); margin:0 auto; }
+.rays{
+  position:absolute; left:50%; top:50%; width:340px; height:340px; transform:translate(-50%,-50%);
+  border-radius:50%; pointer-events:none; opacity:0;
+  background:repeating-conic-gradient(from 0deg, rgba(255,211,77,.20) 0deg 7deg, transparent 7deg 15deg);
+  mask-image:radial-gradient(closest-side, #000 20%, transparent 72%);
+  -webkit-mask-image:radial-gradient(closest-side, #000 20%, transparent 72%);
+}
+.reveal-card.boom .rays{ opacity:1; animation:rayspin 26s linear infinite; }
+@keyframes rayspin{ from{ transform:translate(-50%,-50%) rotate(0deg);} to{ transform:translate(-50%,-50%) rotate(360deg);} }
+.artwrap::after{ content:""; position:absolute; left:50%; bottom:-8px; width:72%; height:20px; transform:translateX(-50%); background:radial-gradient(50% 50% at 50% 50%, rgba(0,0,0,.5), transparent 70%); border-radius:50%; }
+.reveal-card img{ position:relative; z-index:1; width:100%; height:auto; filter:drop-shadow(0 16px 22px rgba(0,0,0,.5)); animation:floaty 3.6s ease-in-out infinite; }
+@keyframes floaty{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-9px);} }
+.reveal-card .pname{ font-size:22px; font-weight:900; margin-top:12px; letter-spacing:.03em; }
+.reveal-card .pno{ font-family:"Oswald",sans-serif; color:var(--gold-l); font-weight:600; margin-right:.35em; }
+.chips{ display:flex; gap:7px; justify-content:center; flex-wrap:wrap; margin:9px 0 4px; }
+.chip{ font-size:13px; font-weight:800; padding:4px 13px; border-radius:999px; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35); box-shadow:inset 0 -2px 0 rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.35), 0 3px 8px rgba(0,0,0,.3); }
+.inherit{ font-size:clamp(20px,4.8vw,27px); font-weight:900; margin-top:8px; }
+.inherit .big{ font-family:"Oswald",sans-serif; font-size:1.75em; font-weight:700; color:var(--gold-l); text-shadow:0 3px 0 rgba(90,55,0,.6), 0 0 26px rgba(255,196,48,.45); margin:0 .08em; }
+.inherit-note{ font-size:13.5px; color:rgba(255,255,255,.82); margin-top:3px; line-height:1.7; }
+.burst{ position:absolute; left:50%; top:34%; width:0; height:0; pointer-events:none; z-index:5; }
+.burst i{ position:absolute; width:9px; height:9px; border-radius:2px; }
+
+/* main button : flat */
+.btnzone{ margin-top:16px; display:flex; flex-direction:column; align-items:center; gap:12px; }
+.mainbtn{
+  width:min(320px,100%); min-height:58px; padding:14px 28px; border-radius:10px; cursor:pointer;
+  border:1px solid transparent; font-family:inherit; color:#fff; background:var(--red);
+  display:inline-flex; align-items:center; justify-content:center; gap:12px;
+  transition:background .15s, opacity .15s;
+}
+.mainbtn .blabel{ font-size:17px; font-weight:800; letter-spacing:.08em; }
+.mainbtn .bsub{ font-family:"Oswald",sans-serif; font-size:11px; font-weight:600; letter-spacing:.28em; opacity:.75; }
+.mainbtn.start{ background:#f4f2ea; color:#191b26; border-color:rgba(255,255,255,.35); }
+.mainbtn:hover:not(:disabled){ background:#b92314; }
+.mainbtn.start:hover:not(:disabled){ background:#ffffff; }
+.mainbtn:active:not(:disabled){ opacity:.85; }
+.mainbtn:disabled{ opacity:.35; cursor:default; }
+.subbtns{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+.ghostbtn{ font-family:inherit; cursor:pointer; border-radius:999px; padding:10px 20px; font-weight:700; font-size:14px; background:rgba(255,255,255,.06); color:#fff; border:1.5px solid rgba(255,255,255,.4); transition:background .2s, border-color .2s; }
+.ghostbtn:hover:not(:disabled){ background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.7); }
+.ghostbtn:disabled{ opacity:.32; cursor:default; }
+.ghostbtn.next{ border-color:var(--gold); color:var(--gold-l); background:rgba(227,168,28,.12); }
+
+/* ---------- panels ---------- */
+.panel{ background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:16px 18px; margin-top:14px; box-shadow:var(--shadow); }
+.panel h2{ margin:0 0 4px; font-size:19px; font-weight:900; letter-spacing:.03em; display:flex; align-items:center; gap:10px; }
+.panel h2::after{ content:""; flex:1; height:1px; background:var(--line); }
+.panel .sub{ color:var(--muted); font-size:13px; margin:0 0 8px; }
+table.stats{ width:100%; border-collapse:collapse; }
+table.stats th, table.stats td{ padding:7px 6px; border-bottom:1px solid var(--line); font-size:15px; text-align:left; vertical-align:middle; }
+table.stats tr:last-child th, table.stats tr:last-child td{ border-bottom:none; }
+table.stats th{ width:64px; font-weight:900; white-space:nowrap; }
+td.val{ font-family:"Oswald",sans-serif; font-weight:700; font-size:23px; width:58px; font-variant-numeric:tabular-nums; }
+td.from{ color:var(--muted); font-size:13px; line-height:1.55; }
+td.from .fname{ color:var(--ink); font-weight:700; }
+.bar{ height:11px; border-radius:99px; background:var(--bar-track); overflow:hidden; min-width:64px; box-shadow:inset 0 1px 3px rgba(0,0,0,.14); }
+.bar i{ display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#3f7fd1,#6cb6ff); box-shadow:inset 0 1px 0 rgba(255,255,255,.45); transition:width .9s cubic-bezier(.22,.9,.28,1); }
+.bar.mid i{ background:linear-gradient(90deg,#d99a12,#ffd34d); }
+.bar.hot i{ background:linear-gradient(90deg,#d92b1c,#ff7a3c); }
+.bar.mega i{ background:linear-gradient(90deg,#8b3fd9,#e35bb5,#ffd34d); }
+td.reroll{ width:46px; text-align:right; }
+.reroll button{ font-family:inherit; cursor:pointer; border:1.5px solid var(--line); background:var(--panel2); color:var(--ink); border-radius:10px; padding:6px 10px; font-size:12.5px; font-weight:800; transition:border-color .2s; }
+.reroll button:hover:not(:disabled){ border-color:var(--gold); }
+.reroll button:disabled{ opacity:.3; cursor:default; }
+
+/* ---------- result ---------- */
+.result{ display:none; }
+.result.show{ display:block; animation:fadeup .6s cubic-bezier(.2,.8,.3,1); }
+@keyframes fadeup{ from{ opacity:0; transform:translateY(18px);} to{ opacity:1; transform:none;} }
+.total-row{ display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+.total-cap{ font-size:12px; font-weight:800; letter-spacing:.22em; color:var(--muted); }
+.total-num{ font-family:"Oswald",sans-serif; font-size:48px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+.rank{ font-family:"Oswald",sans-serif; font-size:27px; font-weight:700; letter-spacing:.06em; padding:8px 20px; border-radius:14px; color:#fff; text-shadow:0 2px 3px rgba(0,0,0,.35); box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.25), 0 8px 18px rgba(0,0,0,.22); }
+.rank-note{ color:var(--muted); font-size:14px; line-height:1.75; margin:10px 0 0; }
+input.namein{ font-family:inherit; font-size:19px; font-weight:800; padding:11px 15px; border-radius:12px; border:2px solid var(--line); background:var(--panel2); color:var(--ink); width:100%; max-width:340px; outline:none; transition:border-color .2s, box-shadow .2s; }
+input.namein:focus{ border-color:var(--gold); box-shadow:0 0 0 4px rgba(227,168,28,.18); }
+.flabel{ font-weight:800; font-size:13.5px; letter-spacing:.04em; }
+.typepick{ display:flex; gap:8px; flex-wrap:wrap; margin-top:9px; }
+.typepick button{ font-family:inherit; cursor:pointer; border-radius:999px; padding:7px 15px; font-weight:800; font-size:14px; border:2px solid var(--line); background:var(--panel); color:var(--ink); transition:all .15s; }
+.typepick button.sel{ color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.3); box-shadow:inset 0 -2px 0 rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.35); }
+.role{ font-size:18px; font-weight:900; margin-top:6px; }
+.role .rolecap{ font-size:12px; letter-spacing:.22em; color:var(--red); font-weight:800; display:block; margin-bottom:2px; }
+.plan{ line-height:1.8; font-size:14.5px; margin:6px 0 0; }
+.builds{ display:grid; gap:8px; margin-top:12px; }
+@media (min-width:640px){ .builds{ grid-template-columns:1fr 1fr; } }
+.build{ border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:var(--panel2); }
+.build .bname{ font-weight:900; font-size:14px; margin-bottom:3px; }
+.build .bline{ font-size:13.5px; line-height:1.7; color:var(--ink); }
+.caution{ border-top:1px solid var(--line); padding-top:10px; }
+.flex{ display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+.radarbox{ flex:0 0 auto; margin:0 auto; }
+.actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
+.actbtn{ font-family:inherit; cursor:pointer; border:none; border-radius:10px; padding:12px 22px; font-weight:800; font-size:15px; background:var(--gold); color:#4a3200; transition:opacity .15s; }
+.actbtn:hover{ opacity:.88; }
+.actbtn.plain{ background:var(--panel2); color:var(--ink); border:2px solid var(--line); box-shadow:none; }
+.toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); background:#141527; color:#fff; border:1px solid rgba(255,211,77,.5); padding:12px 22px; border-radius:999px; font-weight:700; font-size:14px; opacity:0; pointer-events:none; transition:.3s; z-index:50; box-shadow:0 14px 30px rgba(0,0,0,.35); }
+.toast.show{ opacity:1; transform:translateX(-50%); }
+.foot{ color:var(--muted); font-size:12.5px; margin-top:14px; line-height:1.8; }
+canvas#confetti{ position:fixed; inset:0; pointer-events:none; z-index:40; }
+@media (max-width:560px){
+  .panel{ padding:18px 14px; }
+  td.from{ font-size:12px; }
+}
+@media (min-width:1024px){
+  .wrap{ display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); column-gap:16px; row-gap:14px; align-items:start; }
+  .masthead, .result, .foot{ grid-column:1 / -1; }
+  .wrap .panel{ margin-top:0; }
+  .lede{ max-width:860px; }
+}
+@media (prefers-reduced-motion: reduce){ *{ animation-duration:.01s !important; transition-duration:.01s !important; } }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+  <header class="masthead">
+    <div class="kicker">Base Stats Roulette</div>
+    <h1>オリジナルポケモン <span class="accent">種族値ルーレット</span></h1>
+    <div class="rule"></div>
+    <p class="lede">図鑑No.1〜1025のルーレットを止めると、その番号のポケモンの種族値をそのまま引き継ぎます。たとえば攻撃を決めるときに<b>777</b>で止まれば、No.777 トゲデマルの攻撃「<b>98</b>」があなたのポケモンの攻撃に。6つの種族値を止めきれば、世界に1匹だけのオリジナルポケモンの完成です。</p>
+  </header>
+
+  <section class="stage" id="stage" aria-label="ルーレット">
+    <div class="flash" id="flash"></div>
+    <button class="sound-toggle" id="soundBtn" type="button" aria-label="サウンドのオン・オフ">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="waves" d="M16.5 8.6a4.5 4.5 0 0 1 0 6.8l-1-1.2a3.2 3.2 0 0 0 0-4.4l1-1.2zm2-3.4a8 8 0 0 1 0 13.6l-1-1.2a6.6 6.6 0 0 0 0-11.2l1-1.2z"/><path class="off-line" d="M16 9l6 6m0-6l-6 6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+      <span id="soundLbl">SOUND ON</span>
+    </button>
+    <div class="progress" id="progress"></div>
+    <div class="now-label">いま決めるのは</div>
+    <div class="now-stat"><span id="nowStat">HP</span><span class="unit">種族値</span></div>
+    <div class="display">
+      <div class="dexnum" id="dexNum">???</div>
+    </div>
+    <div class="dexname" id="dexName">スタートを押してルーレットを回そう</div>
+    <div class="burst" id="burst"></div>
+    <div class="reveal-card" id="revealCard">
+      <div class="artwrap">
+        <div class="rays"></div>
+        <img id="revealImg" alt="" />
+      </div>
+      <div class="pname"><span class="pno" id="revealNo"></span><span id="revealName"></span></div>
+      <div class="chips" id="revealTypes"></div>
+      <div class="inherit" id="inheritText"></div>
+      <div class="inherit-note" id="inheritNote"></div>
+    </div>
+    <div class="btnzone">
+      <button class="mainbtn start" id="mainBtn" type="button"><span class="blabel" id="mainLabel">スタート</span><span class="bsub" id="mainSub">START</span></button>
+      <div class="subbtns">
+        <button class="ghostbtn next" id="nextBtn" type="button" disabled>つぎの種族値へ →</button>
+        <button class="ghostbtn" id="resetBtn" type="button">最初からやり直す</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="種族値表">
+    <h2>あなたのポケモンの種族値</h2>
+    <p class="sub">引き直しは全体で2回まで（各種族値の横のボタン）。</p>
+    <table class="stats"><tbody id="statRows"></tbody></table>
+  </section>
+
+  <section class="panel result" id="resultPanel" aria-label="完成結果">
+    <h2>オリジナルポケモン完成</h2>
+    <div class="flex">
+      <div style="flex:1 1 300px; min-width:260px;">
+        <label class="flabel" for="nameIn">名前をつける</label><br>
+        <input class="namein" id="nameIn" type="text" maxlength="12" placeholder="例：ボルトマル" style="margin-top:7px;" />
+        <div style="margin-top:18px;">
+          <span class="flabel">タイプ（引き継ぎ元のタイプから最大2つまで選べます）</span>
+          <div class="typepick" id="typePick"></div>
+        </div>
+        <div class="total-row" style="margin-top:20px;">
+          <div><div class="total-cap">合計種族値</div><div class="total-num" id="totalNum">0</div></div>
+          <div class="rank" id="rankBadge">-</div>
+        </div>
+        <p class="rank-note" id="rankNote"></p>
+      </div>
+      <div class="radarbox">
+        <svg id="radar" width="210" height="210" viewBox="0 0 240 240" role="img" aria-label="種族値レーダーチャート"></svg>
+      </div>
+    </div>
+    <div style="margin-top:10px;">
+      <div class="role" id="roleTitle"></div>
+      <p class="plan" id="planText"></p>
+      <div class="builds" id="buildBox"></div>
+      <p class="plan caution" id="cautionText"></p>
+      <p class="plan" id="nearText" style="color:var(--muted);"></p>
+    </div>
+    <div class="actions">
+      <button class="actbtn" id="copyBtn" type="button">結果をコピーして共有</button>
+      <button class="actbtn plain" id="againBtn" type="button">もう1匹つくる</button>
+    </div>
+  </section>
+
+  <p class="foot">種族値・タイプ・名前のデータは全国図鑑No.1〜1025（第9世代まで）の実在ポケモンのものです。画像は公式アートワークを表示しています。本ページはファンメイドの非公式ツールです。</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var POKE = [{"n":1,"name":"フシギダネ","stats":[45,49,49,65,65,45],"types":["くさ","どく"]},{"n":2,"name":"フシギソウ","stats":[60,62,63,80,80,60],"types":["くさ","どく"]},{"n":3,"name":"フシギバナ","stats":[80,82,83,100,100,80],"types":["くさ","どく"]},{"n":4,"name":"ヒトカゲ","stats":[39,52,43,60,50,65],"types":["ほのお"]},{"n":5,"name":"リザード","stats":[58,64,58,80,65,80],"types":["ほのお"]},{"n":6,"name":"リザードン","stats":[78,84,78,109,85,100],"types":["ほのお","ひこう"]},{"n":7,"name":"ゼニガメ","stats":[44,48,65,50,64,43],"types":["みず"]},{"n":8,"name":"カメール","stats":[59,63,80,65,80,58],"types":["みず"]},{"n":9,"name":"カメックス","stats":[79,83,100,85,105,78],"types":["みず"]},{"n":10,"name":"キャタピー","stats":[45,30,35,20,20,45],"types":["むし"]},{"n":11,"name":"トランセル","stats":[50,20,55,25,25,30],"types":["むし"]},{"n":12,"name":"バタフリー","stats":[60,45,50,90,80,70],"types":["むし","ひこう"]},{"n":13,"name":"ビードル","stats":[40,35,30,20,20,50],"types":["むし","どく"]},{"n":14,"name":"コクーン","stats":[45,25,50,25,25,35],"types":["むし","どく"]},{"n":15,"name":"スピアー","stats":[65,90,40,45,80,75],"types":["むし","どく"]},{"n":16,"name":"ポッポ","stats":[40,45,40,35,35,56],"types":["ノーマル","ひこう"]},{"n":17,"name":"ピジョン","stats":[63,60,55,50,50,71],"types":["ノーマル","ひこう"]},{"n":18,"name":"ピジョット","stats":[83,80,75,70,70,101],"types":["ノーマル","ひこう"]},{"n":19,"name":"コラッタ","stats":[30,56,35,25,35,72],"types":["ノーマル"]},{"n":20,"name":"ラッタ","stats":[55,81,60,50,70,97],"types":["ノーマル"]},{"n":21,"name":"オニスズメ","stats":[40,60,30,31,31,70],"types":["ノーマル","ひこう"]},{"n":22,"name":"オニドリル","stats":[65,90,65,61,61,100],"types":["ノーマル","ひこう"]},{"n":23,"name":"アーボ","stats":[35,60,44,40,54,55],"types":["どく"]},{"n":24,"name":"アーボック","stats":[60,95,69,65,79,80],"types":["どく"]},{"n":25,"name":"ピカチュウ","stats":[35,55,40,50,50,90],"types":["でんき"]},{"n":26,"name":"ライチュウ","stats":[60,90,55,90,80,110],"types":["でんき"]},{"n":27,"name":"サンド","stats":[50,75,85,20,30,40],"types":["じめん"]},{"n":28,"name":"サンドパン","stats":[75,100,110,45,55,65],"types":["じめん"]},{"n":29,"name":"ニドラン♀","stats":[55,47,52,40,40,41],"types":["どく"]},{"n":30,"name":"ニドリーナ","stats":[70,62,67,55,55,56],"types":["どく"]},{"n":31,"name":"ニドクイン","stats":[90,92,87,75,85,76],"types":["どく","じめん"]},{"n":32,"name":"ニドラン♂","stats":[46,57,40,40,40,50],"types":["どく"]},{"n":33,"name":"ニドリーノ","stats":[61,72,57,55,55,65],"types":["どく"]},{"n":34,"name":"ニドキング","stats":[81,102,77,85,75,85],"types":["どく","じめん"]},{"n":35,"name":"ピッピ","stats":[70,45,48,60,65,35],"types":["フェアリー"]},{"n":36,"name":"ピクシー","stats":[95,70,73,95,90,60],"types":["フェアリー"]},{"n":37,"name":"ロコン","stats":[38,41,40,50,65,65],"types":["ほのお"]},{"n":38,"name":"キュウコン","stats":[73,76,75,81,100,100],"types":["ほのお"]},{"n":39,"name":"プリン","stats":[115,45,20,45,25,20],"types":["ノーマル","フェアリー"]},{"n":40,"name":"プクリン","stats":[140,70,45,85,50,45],"types":["ノーマル","フェアリー"]},{"n":41,"name":"ズバット","stats":[40,45,35,30,40,55],"types":["どく","ひこう"]},{"n":42,"name":"ゴルバット","stats":[75,80,70,65,75,90],"types":["どく","ひこう"]},{"n":43,"name":"ナゾノクサ","stats":[45,50,55,75,65,30],"types":["くさ","どく"]},{"n":44,"name":"クサイハナ","stats":[60,65,70,85,75,40],"types":["くさ","どく"]},{"n":45,"name":"ラフレシア","stats":[75,80,85,110,90,50],"types":["くさ","どく"]},{"n":46,"name":"パラス","stats":[35,70,55,45,55,25],"types":["むし","くさ"]},{"n":47,"name":"パラセクト","stats":[60,95,80,60,80,30],"types":["むし","くさ"]},{"n":48,"name":"コンパン","stats":[60,55,50,40,55,45],"types":["むし","どく"]},{"n":49,"name":"モルフォン","stats":[70,65,60,90,75,90],"types":["むし","どく"]},{"n":50,"name":"ディグダ","stats":[10,55,25,35,45,95],"types":["じめん"]},{"n":51,"name":"ダグトリオ","stats":[35,100,50,50,70,120],"types":["じめん"]},{"n":52,"name":"ニャース","stats":[40,45,35,40,40,90],"types":["ノーマル"]},{"n":53,"name":"ペルシアン","stats":[65,70,60,65,65,115],"types":["ノーマル"]},{"n":54,"name":"コダック","stats":[50,52,48,65,50,55],"types":["みず"]},{"n":55,"name":"ゴルダック","stats":[80,82,78,95,80,85],"types":["みず"]},{"n":56,"name":"マンキー","stats":[40,80,35,35,45,70],"types":["かくとう"]},{"n":57,"name":"オコリザル","stats":[65,105,60,60,70,95],"types":["かくとう"]},{"n":58,"name":"ガーディ","stats":[55,70,45,70,50,60],"types":["ほのお"]},{"n":59,"name":"ウインディ","stats":[90,110,80,100,80,95],"types":["ほのお"]},{"n":60,"name":"ニョロモ","stats":[40,50,40,40,40,90],"types":["みず"]},{"n":61,"name":"ニョロゾ","stats":[65,65,65,50,50,90],"types":["みず"]},{"n":62,"name":"ニョロボン","stats":[90,95,95,70,90,70],"types":["みず","かくとう"]},{"n":63,"name":"ケーシィ","stats":[25,20,15,105,55,90],"types":["エスパー"]},{"n":64,"name":"ユンゲラー","stats":[40,35,30,120,70,105],"types":["エスパー"]},{"n":65,"name":"フーディン","stats":[55,50,45,135,95,120],"types":["エスパー"]},{"n":66,"name":"ワンリキー","stats":[70,80,50,35,35,35],"types":["かくとう"]},{"n":67,"name":"ゴーリキー","stats":[80,100,70,50,60,45],"types":["かくとう"]},{"n":68,"name":"カイリキー","stats":[90,130,80,65,85,55],"types":["かくとう"]},{"n":69,"name":"マダツボミ","stats":[50,75,35,70,30,40],"types":["くさ","どく"]},{"n":70,"name":"ウツドン","stats":[65,90,50,85,45,55],"types":["くさ","どく"]},{"n":71,"name":"ウツボット","stats":[80,105,65,100,70,70],"types":["くさ","どく"]},{"n":72,"name":"メノクラゲ","stats":[40,40,35,50,100,70],"types":["みず","どく"]},{"n":73,"name":"ドククラゲ","stats":[80,70,65,80,120,100],"types":["みず","どく"]},{"n":74,"name":"イシツブテ","stats":[40,80,100,30,30,20],"types":["いわ","じめん"]},{"n":75,"name":"ゴローン","stats":[55,95,115,45,45,35],"types":["いわ","じめん"]},{"n":76,"name":"ゴローニャ","stats":[80,120,130,55,65,45],"types":["いわ","じめん"]},{"n":77,"name":"ポニータ","stats":[50,85,55,65,65,90],"types":["ほのお"]},{"n":78,"name":"ギャロップ","stats":[65,100,70,80,80,105],"types":["ほのお"]},{"n":79,"name":"ヤドン","stats":[90,65,65,40,40,15],"types":["みず","エスパー"]},{"n":80,"name":"ヤドラン","stats":[95,75,110,100,80,30],"types":["みず","エスパー"]},{"n":81,"name":"コイル","stats":[25,35,70,95,55,45],"types":["でんき","はがね"]},{"n":82,"name":"レアコイル","stats":[50,60,95,120,70,70],"types":["でんき","はがね"]},{"n":83,"name":"カモネギ","stats":[52,90,55,58,62,60],"types":["ノーマル","ひこう"]},{"n":84,"name":"ドードー","stats":[35,85,45,35,35,75],"types":["ノーマル","ひこう"]},{"n":85,"name":"ドードリオ","stats":[60,110,70,60,60,110],"types":["ノーマル","ひこう"]},{"n":86,"name":"パウワウ","stats":[65,45,55,45,70,45],"types":["みず"]},{"n":87,"name":"ジュゴン","stats":[90,70,80,70,95,70],"types":["みず","こおり"]},{"n":88,"name":"ベトベター","stats":[80,80,50,40,50,25],"types":["どく"]},{"n":89,"name":"ベトベトン","stats":[105,105,75,65,100,50],"types":["どく"]},{"n":90,"name":"シェルダー","stats":[30,65,100,45,25,40],"types":["みず"]},{"n":91,"name":"パルシェン","stats":[50,95,180,85,45,70],"types":["みず","こおり"]},{"n":92,"name":"ゴース","stats":[30,35,30,100,35,80],"types":["ゴースト","どく"]},{"n":93,"name":"ゴースト","stats":[45,50,45,115,55,95],"types":["ゴースト","どく"]},{"n":94,"name":"ゲンガー","stats":[60,65,60,130,75,110],"types":["ゴースト","どく"]},{"n":95,"name":"イワーク","stats":[35,45,160,30,45,70],"types":["いわ","じめん"]},{"n":96,"name":"スリープ","stats":[60,48,45,43,90,42],"types":["エスパー"]},{"n":97,"name":"スリーパー","stats":[85,73,70,73,115,67],"types":["エスパー"]},{"n":98,"name":"クラブ","stats":[30,105,90,25,25,50],"types":["みず"]},{"n":99,"name":"キングラー","stats":[55,130,115,50,50,75],"types":["みず"]},{"n":100,"name":"ビリリダマ","stats":[40,30,50,55,55,100],"types":["でんき"]},{"n":101,"name":"マルマイン","stats":[60,50,70,80,80,150],"types":["でんき"]},{"n":102,"name":"タマタマ","stats":[60,40,80,60,45,40],"types":["くさ","エスパー"]},{"n":103,"name":"ナッシー","stats":[95,95,85,125,75,55],"types":["くさ","エスパー"]},{"n":104,"name":"カラカラ","stats":[50,50,95,40,50,35],"types":["じめん"]},{"n":105,"name":"ガラガラ","stats":[60,80,110,50,80,45],"types":["じめん"]},{"n":106,"name":"サワムラー","stats":[50,120,53,35,110,87],"types":["かくとう"]},{"n":107,"name":"エビワラー","stats":[50,105,79,35,110,76],"types":["かくとう"]},{"n":108,"name":"ベロリンガ","stats":[90,55,75,60,75,30],"types":["ノーマル"]},{"n":109,"name":"ドガース","stats":[40,65,95,60,45,35],"types":["どく"]},{"n":110,"name":"マタドガス","stats":[65,90,120,85,70,60],"types":["どく"]},{"n":111,"name":"サイホーン","stats":[80,85,95,30,30,25],"types":["じめん","いわ"]},{"n":112,"name":"サイドン","stats":[105,130,120,45,45,40],"types":["じめん","いわ"]},{"n":113,"name":"ラッキー","stats":[250,5,5,35,105,50],"types":["ノーマル"]},{"n":114,"name":"モンジャラ","stats":[65,55,115,100,40,60],"types":["くさ"]},{"n":115,"name":"ガルーラ","stats":[105,95,80,40,80,90],"types":["ノーマル"]},{"n":116,"name":"タッツー","stats":[30,40,70,70,25,60],"types":["みず"]},{"n":117,"name":"シードラ","stats":[55,65,95,95,45,85],"types":["みず"]},{"n":118,"name":"トサキント","stats":[45,67,60,35,50,63],"types":["みず"]},{"n":119,"name":"アズマオウ","stats":[80,92,65,65,80,68],"types":["みず"]},{"n":120,"name":"ヒトデマン","stats":[30,45,55,70,55,85],"types":["みず"]},{"n":121,"name":"スターミー","stats":[60,75,85,100,85,115],"types":["みず","エスパー"]},{"n":122,"name":"バリヤード","stats":[40,45,65,100,120,90],"types":["エスパー","フェアリー"]},{"n":123,"name":"ストライク","stats":[70,110,80,55,80,105],"types":["むし","ひこう"]},{"n":124,"name":"ルージュラ","stats":[65,50,35,115,95,95],"types":["こおり","エスパー"]},{"n":125,"name":"エレブー","stats":[65,83,57,95,85,105],"types":["でんき"]},{"n":126,"name":"ブーバー","stats":[65,95,57,100,85,93],"types":["ほのお"]},{"n":127,"name":"カイロス","stats":[65,125,100,55,70,85],"types":["むし"]},{"n":128,"name":"ケンタロス","stats":[75,100,95,40,70,110],"types":["ノーマル"]},{"n":129,"name":"コイキング","stats":[20,10,55,15,20,80],"types":["みず"]},{"n":130,"name":"ギャラドス","stats":[95,125,79,60,100,81],"types":["みず","ひこう"]},{"n":131,"name":"ラプラス","stats":[130,85,80,85,95,60],"types":["みず","こおり"]},{"n":132,"name":"メタモン","stats":[48,48,48,48,48,48],"types":["ノーマル"]},{"n":133,"name":"イーブイ","stats":[55,55,50,45,65,55],"types":["ノーマル"]},{"n":134,"name":"シャワーズ","stats":[130,65,60,110,95,65],"types":["みず"]},{"n":135,"name":"サンダース","stats":[65,65,60,110,95,130],"types":["でんき"]},{"n":136,"name":"ブースター","stats":[65,130,60,95,110,65],"types":["ほのお"]},{"n":137,"name":"ポリゴン","stats":[65,60,70,85,75,40],"types":["ノーマル"]},{"n":138,"name":"オムナイト","stats":[35,40,100,90,55,35],"types":["いわ","みず"]},{"n":139,"name":"オムスター","stats":[70,60,125,115,70,55],"types":["いわ","みず"]},{"n":140,"name":"カブト","stats":[30,80,90,55,45,55],"types":["いわ","みず"]},{"n":141,"name":"カブトプス","stats":[60,115,105,65,70,80],"types":["いわ","みず"]},{"n":142,"name":"プテラ","stats":[80,105,65,60,75,130],"types":["いわ","ひこう"]},{"n":143,"name":"カビゴン","stats":[160,110,65,65,110,30],"types":["ノーマル"]},{"n":144,"name":"フリーザー","stats":[90,85,100,95,125,85],"types":["こおり","ひこう"]},{"n":145,"name":"サンダー","stats":[90,90,85,125,90,100],"types":["でんき","ひこう"]},{"n":146,"name":"ファイヤー","stats":[90,100,90,125,85,90],"types":["ほのお","ひこう"]},{"n":147,"name":"ミニリュウ","stats":[41,64,45,50,50,50],"types":["ドラゴン"]},{"n":148,"name":"ハクリュー","stats":[61,84,65,70,70,70],"types":["ドラゴン"]},{"n":149,"name":"カイリュー","stats":[91,134,95,100,100,80],"types":["ドラゴン","ひこう"]},{"n":150,"name":"ミュウツー","stats":[106,110,90,154,90,130],"types":["エスパー"]},{"n":151,"name":"ミュウ","stats":[100,100,100,100,100,100],"types":["エスパー"]},{"n":152,"name":"チコリータ","stats":[45,49,65,49,65,45],"types":["くさ"]},{"n":153,"name":"ベイリーフ","stats":[60,62,80,63,80,60],"types":["くさ"]},{"n":154,"name":"メガニウム","stats":[80,82,100,83,100,80],"types":["くさ"]},{"n":155,"name":"ヒノアラシ","stats":[39,52,43,60,50,65],"types":["ほのお"]},{"n":156,"name":"マグマラシ","stats":[58,64,58,80,65,80],"types":["ほのお"]},{"n":157,"name":"バクフーン","stats":[78,84,78,109,85,100],"types":["ほのお"]},{"n":158,"name":"ワニノコ","stats":[50,65,64,44,48,43],"types":["みず"]},{"n":159,"name":"アリゲイツ","stats":[65,80,80,59,63,58],"types":["みず"]},{"n":160,"name":"オーダイル","stats":[85,105,100,79,83,78],"types":["みず"]},{"n":161,"name":"オタチ","stats":[35,46,34,35,45,20],"types":["ノーマル"]},{"n":162,"name":"オオタチ","stats":[85,76,64,45,55,90],"types":["ノーマル"]},{"n":163,"name":"ホーホー","stats":[60,30,30,36,56,50],"types":["ノーマル","ひこう"]},{"n":164,"name":"ヨルノズク","stats":[100,50,50,86,96,70],"types":["ノーマル","ひこう"]},{"n":165,"name":"レディバ","stats":[40,20,30,40,80,55],"types":["むし","ひこう"]},{"n":166,"name":"レディアン","stats":[55,35,50,55,110,85],"types":["むし","ひこう"]},{"n":167,"name":"イトマル","stats":[40,60,40,40,40,30],"types":["むし","どく"]},{"n":168,"name":"アリアドス","stats":[70,90,70,60,70,40],"types":["むし","どく"]},{"n":169,"name":"クロバット","stats":[85,90,80,70,80,130],"types":["どく","ひこう"]},{"n":170,"name":"チョンチー","stats":[75,38,38,56,56,67],"types":["みず","でんき"]},{"n":171,"name":"ランターン","stats":[125,58,58,76,76,67],"types":["みず","でんき"]},{"n":172,"name":"ピチュー","stats":[20,40,15,35,35,60],"types":["でんき"]},{"n":173,"name":"ピィ","stats":[50,25,28,45,55,15],"types":["フェアリー"]},{"n":174,"name":"ププリン","stats":[90,30,15,40,20,15],"types":["ノーマル","フェアリー"]},{"n":175,"name":"トゲピー","stats":[35,20,65,40,65,20],"types":["フェアリー"]},{"n":176,"name":"トゲチック","stats":[55,40,85,80,105,40],"types":["フェアリー","ひこう"]},{"n":177,"name":"ネイティ","stats":[40,50,45,70,45,70],"types":["エスパー","ひこう"]},{"n":178,"name":"ネイティオ","stats":[65,75,70,95,70,95],"types":["エスパー","ひこう"]},{"n":179,"name":"メリープ","stats":[55,40,40,65,45,35],"types":["でんき"]},{"n":180,"name":"モココ","stats":[70,55,55,80,60,45],"types":["でんき"]},{"n":181,"name":"デンリュウ","stats":[90,75,85,115,90,55],"types":["でんき"]},{"n":182,"name":"キレイハナ","stats":[75,80,95,90,100,50],"types":["くさ"]},{"n":183,"name":"マリル","stats":[70,20,50,20,50,40],"types":["みず","フェアリー"]},{"n":184,"name":"マリルリ","stats":[100,50,80,60,80,50],"types":["みず","フェアリー"]},{"n":185,"name":"ウソッキー","stats":[70,100,115,30,65,30],"types":["いわ"]},{"n":186,"name":"ニョロトノ","stats":[90,75,75,90,100,70],"types":["みず"]},{"n":187,"name":"ハネッコ","stats":[35,35,40,35,55,50],"types":["くさ","ひこう"]},{"n":188,"name":"ポポッコ","stats":[55,45,50,45,65,80],"types":["くさ","ひこう"]},{"n":189,"name":"ワタッコ","stats":[75,55,70,55,95,110],"types":["くさ","ひこう"]},{"n":190,"name":"エイパム","stats":[55,70,55,40,55,85],"types":["ノーマル"]},{"n":191,"name":"ヒマナッツ","stats":[30,30,30,30,30,30],"types":["くさ"]},{"n":192,"name":"キマワリ","stats":[75,75,55,105,85,30],"types":["くさ"]},{"n":193,"name":"ヤンヤンマ","stats":[65,65,45,75,45,95],"types":["むし","ひこう"]},{"n":194,"name":"ウパー","stats":[55,45,45,25,25,15],"types":["みず","じめん"]},{"n":195,"name":"ヌオー","stats":[95,85,85,65,65,35],"types":["みず","じめん"]},{"n":196,"name":"エーフィ","stats":[65,65,60,130,95,110],"types":["エスパー"]},{"n":197,"name":"ブラッキー","stats":[95,65,110,60,130,65],"types":["あく"]},{"n":198,"name":"ヤミカラス","stats":[60,85,42,85,42,91],"types":["あく","ひこう"]},{"n":199,"name":"ヤドキング","stats":[95,75,80,100,110,30],"types":["みず","エスパー"]},{"n":200,"name":"ムウマ","stats":[60,60,60,85,85,85],"types":["ゴースト"]},{"n":201,"name":"アンノーン","stats":[48,72,48,72,48,48],"types":["エスパー"]},{"n":202,"name":"ソーナンス","stats":[190,33,58,33,58,33],"types":["エスパー"]},{"n":203,"name":"キリンリキ","stats":[70,80,65,90,65,85],"types":["ノーマル","エスパー"]},{"n":204,"name":"クヌギダマ","stats":[50,65,90,35,35,15],"types":["むし"]},{"n":205,"name":"フォレトス","stats":[75,90,140,60,60,40],"types":["むし","はがね"]},{"n":206,"name":"ノコッチ","stats":[100,70,70,65,65,45],"types":["ノーマル"]},{"n":207,"name":"グライガー","stats":[65,75,105,35,65,85],"types":["じめん","ひこう"]},{"n":208,"name":"ハガネール","stats":[75,85,200,55,65,30],"types":["はがね","じめん"]},{"n":209,"name":"ブルー","stats":[60,80,50,40,40,30],"types":["フェアリー"]},{"n":210,"name":"グランブル","stats":[90,120,75,60,60,45],"types":["フェアリー"]},{"n":211,"name":"ハリーセン","stats":[65,95,85,55,55,85],"types":["みず","どく"]},{"n":212,"name":"ハッサム","stats":[70,130,100,55,80,65],"types":["むし","はがね"]},{"n":213,"name":"ツボツボ","stats":[20,10,230,10,230,5],"types":["むし","いわ"]},{"n":214,"name":"ヘラクロス","stats":[80,125,75,40,95,85],"types":["むし","かくとう"]},{"n":215,"name":"ニューラ","stats":[55,95,55,35,75,115],"types":["あく","こおり"]},{"n":216,"name":"ヒメグマ","stats":[60,80,50,50,50,40],"types":["ノーマル"]},{"n":217,"name":"リングマ","stats":[90,130,75,75,75,55],"types":["ノーマル"]},{"n":218,"name":"マグマッグ","stats":[40,40,40,70,40,20],"types":["ほのお"]},{"n":219,"name":"マグカルゴ","stats":[60,50,120,90,80,30],"types":["ほのお","いわ"]},{"n":220,"name":"ウリムー","stats":[50,50,40,30,30,50],"types":["こおり","じめん"]},{"n":221,"name":"イノムー","stats":[100,100,80,60,60,50],"types":["こおり","じめん"]},{"n":222,"name":"サニーゴ","stats":[65,55,95,65,95,35],"types":["みず","いわ"]},{"n":223,"name":"テッポウオ","stats":[35,65,35,65,35,65],"types":["みず"]},{"n":224,"name":"オクタン","stats":[75,105,75,105,75,45],"types":["みず"]},{"n":225,"name":"デリバード","stats":[45,55,45,65,45,75],"types":["こおり","ひこう"]},{"n":226,"name":"マンタイン","stats":[85,40,70,80,140,70],"types":["みず","ひこう"]},{"n":227,"name":"エアームド","stats":[65,80,140,40,70,70],"types":["はがね","ひこう"]},{"n":228,"name":"デルビル","stats":[45,60,30,80,50,65],"types":["あく","ほのお"]},{"n":229,"name":"ヘルガー","stats":[75,90,50,110,80,95],"types":["あく","ほのお"]},{"n":230,"name":"キングドラ","stats":[75,95,95,95,95,85],"types":["みず","ドラゴン"]},{"n":231,"name":"ゴマゾウ","stats":[90,60,60,40,40,40],"types":["じめん"]},{"n":232,"name":"ドンファン","stats":[90,120,120,60,60,50],"types":["じめん"]},{"n":233,"name":"ポリゴン２","stats":[85,80,90,105,95,60],"types":["ノーマル"]},{"n":234,"name":"オドシシ","stats":[73,95,62,85,65,85],"types":["ノーマル"]},{"n":235,"name":"ドーブル","stats":[55,20,35,20,45,75],"types":["ノーマル"]},{"n":236,"name":"バルキー","stats":[35,35,35,35,35,35],"types":["かくとう"]},{"n":237,"name":"カポエラー","stats":[50,95,95,35,110,70],"types":["かくとう"]},{"n":238,"name":"ムチュール","stats":[45,30,15,85,65,65],"types":["こおり","エスパー"]},{"n":239,"name":"エレキッド","stats":[45,63,37,65,55,95],"types":["でんき"]},{"n":240,"name":"ブビィ","stats":[45,75,37,70,55,83],"types":["ほのお"]},{"n":241,"name":"ミルタンク","stats":[95,80,105,40,70,100],"types":["ノーマル"]},{"n":242,"name":"ハピナス","stats":[255,10,10,75,135,55],"types":["ノーマル"]},{"n":243,"name":"ライコウ","stats":[90,85,75,115,100,115],"types":["でんき"]},{"n":244,"name":"エンテイ","stats":[115,115,85,90,75,100],"types":["ほのお"]},{"n":245,"name":"スイクン","stats":[100,75,115,90,115,85],"types":["みず"]},{"n":246,"name":"ヨーギラス","stats":[50,64,50,45,50,41],"types":["いわ","じめん"]},{"n":247,"name":"サナギラス","stats":[70,84,70,65,70,51],"types":["いわ","じめん"]},{"n":248,"name":"バンギラス","stats":[100,134,110,95,100,61],"types":["いわ","あく"]},{"n":249,"name":"ルギア","stats":[106,90,130,90,154,110],"types":["エスパー","ひこう"]},{"n":250,"name":"ホウオウ","stats":[106,130,90,110,154,90],"types":["ほのお","ひこう"]},{"n":251,"name":"セレビィ","stats":[100,100,100,100,100,100],"types":["エスパー","くさ"]},{"n":252,"name":"キモリ","stats":[40,45,35,65,55,70],"types":["くさ"]},{"n":253,"name":"ジュプトル","stats":[50,65,45,85,65,95],"types":["くさ"]},{"n":254,"name":"ジュカイン","stats":[70,85,65,105,85,120],"types":["くさ"]},{"n":255,"name":"アチャモ","stats":[45,60,40,70,50,45],"types":["ほのお"]},{"n":256,"name":"ワカシャモ","stats":[60,85,60,85,60,55],"types":["ほのお","かくとう"]},{"n":257,"name":"バシャーモ","stats":[80,120,70,110,70,80],"types":["ほのお","かくとう"]},{"n":258,"name":"ミズゴロウ","stats":[50,70,50,50,50,40],"types":["みず"]},{"n":259,"name":"ヌマクロー","stats":[70,85,70,60,70,50],"types":["みず","じめん"]},{"n":260,"name":"ラグラージ","stats":[100,110,90,85,90,60],"types":["みず","じめん"]},{"n":261,"name":"ポチエナ","stats":[35,55,35,30,30,35],"types":["あく"]},{"n":262,"name":"グラエナ","stats":[70,90,70,60,60,70],"types":["あく"]},{"n":263,"name":"ジグザグマ","stats":[38,30,41,30,41,60],"types":["ノーマル"]},{"n":264,"name":"マッスグマ","stats":[78,70,61,50,61,100],"types":["ノーマル"]},{"n":265,"name":"ケムッソ","stats":[45,45,35,20,30,20],"types":["むし"]},{"n":266,"name":"カラサリス","stats":[50,35,55,25,25,15],"types":["むし"]},{"n":267,"name":"アゲハント","stats":[60,70,50,100,50,65],"types":["むし","ひこう"]},{"n":268,"name":"マユルド","stats":[50,35,55,25,25,15],"types":["むし"]},{"n":269,"name":"ドクケイル","stats":[60,50,70,50,90,65],"types":["むし","どく"]},{"n":270,"name":"ハスボー","stats":[40,30,30,40,50,30],"types":["みず","くさ"]},{"n":271,"name":"ハスブレロ","stats":[60,50,50,60,70,50],"types":["みず","くさ"]},{"n":272,"name":"ルンパッパ","stats":[80,70,70,90,100,70],"types":["みず","くさ"]},{"n":273,"name":"タネボー","stats":[40,40,50,30,30,30],"types":["くさ"]},{"n":274,"name":"コノハナ","stats":[70,70,40,60,40,60],"types":["くさ","あく"]},{"n":275,"name":"ダーテング","stats":[90,100,60,90,60,80],"types":["くさ","あく"]},{"n":276,"name":"スバメ","stats":[40,55,30,30,30,85],"types":["ノーマル","ひこう"]},{"n":277,"name":"オオスバメ","stats":[60,85,60,75,50,125],"types":["ノーマル","ひこう"]},{"n":278,"name":"キャモメ","stats":[40,30,30,55,30,85],"types":["みず","ひこう"]},{"n":279,"name":"ペリッパー","stats":[60,50,100,95,70,65],"types":["みず","ひこう"]},{"n":280,"name":"ラルトス","stats":[28,25,25,45,35,40],"types":["エスパー","フェアリー"]},{"n":281,"name":"キルリア","stats":[38,35,35,65,55,50],"types":["エスパー","フェアリー"]},{"n":282,"name":"サーナイト","stats":[68,65,65,125,115,80],"types":["エスパー","フェアリー"]},{"n":283,"name":"アメタマ","stats":[40,30,32,50,52,65],"types":["むし","みず"]},{"n":284,"name":"アメモース","stats":[70,60,62,100,82,80],"types":["むし","ひこう"]},{"n":285,"name":"キノココ","stats":[60,40,60,40,60,35],"types":["くさ"]},{"n":286,"name":"キノガッサ","stats":[60,130,80,60,60,70],"types":["くさ","かくとう"]},{"n":287,"name":"ナマケロ","stats":[60,60,60,35,35,30],"types":["ノーマル"]},{"n":288,"name":"ヤルキモノ","stats":[80,80,80,55,55,90],"types":["ノーマル"]},{"n":289,"name":"ケッキング","stats":[150,160,100,95,65,100],"types":["ノーマル"]},{"n":290,"name":"ツチニン","stats":[31,45,90,30,30,40],"types":["むし","じめん"]},{"n":291,"name":"テッカニン","stats":[61,90,45,50,50,160],"types":["むし","ひこう"]},{"n":292,"name":"ヌケニン","stats":[1,90,45,30,30,40],"types":["むし","ゴースト"]},{"n":293,"name":"ゴニョニョ","stats":[64,51,23,51,23,28],"types":["ノーマル"]},{"n":294,"name":"ドゴーム","stats":[84,71,43,71,43,48],"types":["ノーマル"]},{"n":295,"name":"バクオング","stats":[104,91,63,91,73,68],"types":["ノーマル"]},{"n":296,"name":"マクノシタ","stats":[72,60,30,20,30,25],"types":["かくとう"]},{"n":297,"name":"ハリテヤマ","stats":[144,120,60,40,60,50],"types":["かくとう"]},{"n":298,"name":"ルリリ","stats":[50,20,40,20,40,20],"types":["ノーマル","フェアリー"]},{"n":299,"name":"ノズパス","stats":[30,45,135,45,90,30],"types":["いわ"]},{"n":300,"name":"エネコ","stats":[50,45,45,35,35,50],"types":["ノーマル"]},{"n":301,"name":"エネコロロ","stats":[70,65,65,55,55,90],"types":["ノーマル"]},{"n":302,"name":"ヤミラミ","stats":[50,75,75,65,65,50],"types":["あく","ゴースト"]},{"n":303,"name":"クチート","stats":[50,85,85,55,55,50],"types":["はがね","フェアリー"]},{"n":304,"name":"ココドラ","stats":[50,70,100,40,40,30],"types":["はがね","いわ"]},{"n":305,"name":"コドラ","stats":[60,90,140,50,50,40],"types":["はがね","いわ"]},{"n":306,"name":"ボスゴドラ","stats":[70,110,180,60,60,50],"types":["はがね","いわ"]},{"n":307,"name":"アサナン","stats":[30,40,55,40,55,60],"types":["かくとう","エスパー"]},{"n":308,"name":"チャーレム","stats":[60,60,75,60,75,80],"types":["かくとう","エスパー"]},{"n":309,"name":"ラクライ","stats":[40,45,40,65,40,65],"types":["でんき"]},{"n":310,"name":"ライボルト","stats":[70,75,60,105,60,105],"types":["でんき"]},{"n":311,"name":"プラスル","stats":[60,50,40,85,75,95],"types":["でんき"]},{"n":312,"name":"マイナン","stats":[60,40,50,75,85,95],"types":["でんき"]},{"n":313,"name":"バルビート","stats":[65,73,75,47,85,85],"types":["むし"]},{"n":314,"name":"イルミーゼ","stats":[65,47,75,73,85,85],"types":["むし"]},{"n":315,"name":"ロゼリア","stats":[50,60,45,100,80,65],"types":["くさ","どく"]},{"n":316,"name":"ゴクリン","stats":[70,43,53,43,53,40],"types":["どく"]},{"n":317,"name":"マルノーム","stats":[100,73,83,73,83,55],"types":["どく"]},{"n":318,"name":"キバニア","stats":[45,90,20,65,20,65],"types":["みず","あく"]},{"n":319,"name":"サメハダー","stats":[70,120,40,95,40,95],"types":["みず","あく"]},{"n":320,"name":"ホエルコ","stats":[130,70,35,70,35,60],"types":["みず"]},{"n":321,"name":"ホエルオー","stats":[170,90,45,90,45,60],"types":["みず"]},{"n":322,"name":"ドンメル","stats":[60,60,40,65,45,35],"types":["ほのお","じめん"]},{"n":323,"name":"バクーダ","stats":[70,100,70,105,75,40],"types":["ほのお","じめん"]},{"n":324,"name":"コータス","stats":[70,85,140,85,70,20],"types":["ほのお"]},{"n":325,"name":"バネブー","stats":[60,25,35,70,80,60],"types":["エスパー"]},{"n":326,"name":"ブーピッグ","stats":[80,45,65,90,110,80],"types":["エスパー"]},{"n":327,"name":"パッチール","stats":[60,60,60,60,60,60],"types":["ノーマル"]},{"n":328,"name":"ナックラー","stats":[45,100,45,45,45,10],"types":["じめん"]},{"n":329,"name":"ビブラーバ","stats":[50,70,50,50,50,70],"types":["じめん","ドラゴン"]},{"n":330,"name":"フライゴン","stats":[80,100,80,80,80,100],"types":["じめん","ドラゴン"]},{"n":331,"name":"サボネア","stats":[50,85,40,85,40,35],"types":["くさ"]},{"n":332,"name":"ノクタス","stats":[70,115,60,115,60,55],"types":["くさ","あく"]},{"n":333,"name":"チルット","stats":[45,40,60,40,75,50],"types":["ノーマル","ひこう"]},{"n":334,"name":"チルタリス","stats":[75,70,90,70,105,80],"types":["ドラゴン","ひこう"]},{"n":335,"name":"ザングース","stats":[73,115,60,60,60,90],"types":["ノーマル"]},{"n":336,"name":"ハブネーク","stats":[73,100,60,100,60,65],"types":["どく"]},{"n":337,"name":"ルナトーン","stats":[90,55,65,95,85,70],"types":["いわ","エスパー"]},{"n":338,"name":"ソルロック","stats":[90,95,85,55,65,70],"types":["いわ","エスパー"]},{"n":339,"name":"ドジョッチ","stats":[50,48,43,46,41,60],"types":["みず","じめん"]},{"n":340,"name":"ナマズン","stats":[110,78,73,76,71,60],"types":["みず","じめん"]},{"n":341,"name":"ヘイガニ","stats":[43,80,65,50,35,35],"types":["みず"]},{"n":342,"name":"シザリガー","stats":[63,120,85,90,55,55],"types":["みず","あく"]},{"n":343,"name":"ヤジロン","stats":[40,40,55,40,70,55],"types":["じめん","エスパー"]},{"n":344,"name":"ネンドール","stats":[60,70,105,70,120,75],"types":["じめん","エスパー"]},{"n":345,"name":"リリーラ","stats":[66,41,77,61,87,23],"types":["いわ","くさ"]},{"n":346,"name":"ユレイドル","stats":[86,81,97,81,107,43],"types":["いわ","くさ"]},{"n":347,"name":"アノプス","stats":[45,95,50,40,50,75],"types":["いわ","むし"]},{"n":348,"name":"アーマルド","stats":[75,125,100,70,80,45],"types":["いわ","むし"]},{"n":349,"name":"ヒンバス","stats":[20,15,20,10,55,80],"types":["みず"]},{"n":350,"name":"ミロカロス","stats":[95,60,79,100,125,81],"types":["みず"]},{"n":351,"name":"ポワルン","stats":[70,70,70,70,70,70],"types":["ノーマル"]},{"n":352,"name":"カクレオン","stats":[60,90,70,60,120,40],"types":["ノーマル"]},{"n":353,"name":"カゲボウズ","stats":[44,75,35,63,33,45],"types":["ゴースト"]},{"n":354,"name":"ジュペッタ","stats":[64,115,65,83,63,65],"types":["ゴースト"]},{"n":355,"name":"ヨマワル","stats":[20,40,90,30,90,25],"types":["ゴースト"]},{"n":356,"name":"サマヨール","stats":[40,70,130,60,130,25],"types":["ゴースト"]},{"n":357,"name":"トロピウス","stats":[99,68,83,72,87,51],"types":["くさ","ひこう"]},{"n":358,"name":"チリーン","stats":[75,50,80,95,90,65],"types":["エスパー"]},{"n":359,"name":"アブソル","stats":[65,130,60,75,60,75],"types":["あく"]},{"n":360,"name":"ソーナノ","stats":[95,23,48,23,48,23],"types":["エスパー"]},{"n":361,"name":"ユキワラシ","stats":[50,50,50,50,50,50],"types":["こおり"]},{"n":362,"name":"オニゴーリ","stats":[80,80,80,80,80,80],"types":["こおり"]},{"n":363,"name":"タマザラシ","stats":[70,40,50,55,50,25],"types":["こおり","みず"]},{"n":364,"name":"トドグラー","stats":[90,60,70,75,70,45],"types":["こおり","みず"]},{"n":365,"name":"トドゼルガ","stats":[110,80,90,95,90,65],"types":["こおり","みず"]},{"n":366,"name":"パールル","stats":[35,64,85,74,55,32],"types":["みず"]},{"n":367,"name":"ハンテール","stats":[55,104,105,94,75,52],"types":["みず"]},{"n":368,"name":"サクラビス","stats":[55,84,105,114,75,52],"types":["みず"]},{"n":369,"name":"ジーランス","stats":[100,90,130,45,65,55],"types":["みず","いわ"]},{"n":370,"name":"ラブカス","stats":[43,30,55,40,65,97],"types":["みず"]},{"n":371,"name":"タツベイ","stats":[45,75,60,40,30,50],"types":["ドラゴン"]},{"n":372,"name":"コモルー","stats":[65,95,100,60,50,50],"types":["ドラゴン"]},{"n":373,"name":"ボーマンダ","stats":[95,135,80,110,80,100],"types":["ドラゴン","ひこう"]},{"n":374,"name":"ダンバル","stats":[40,55,80,35,60,30],"types":["はがね","エスパー"]},{"n":375,"name":"メタング","stats":[60,75,100,55,80,50],"types":["はがね","エスパー"]},{"n":376,"name":"メタグロス","stats":[80,135,130,95,90,70],"types":["はがね","エスパー"]},{"n":377,"name":"レジロック","stats":[80,100,200,50,100,50],"types":["いわ"]},{"n":378,"name":"レジアイス","stats":[80,50,100,100,200,50],"types":["こおり"]},{"n":379,"name":"レジスチル","stats":[80,75,150,75,150,50],"types":["はがね"]},{"n":380,"name":"ラティアス","stats":[80,80,90,110,130,110],"types":["ドラゴン","エスパー"]},{"n":381,"name":"ラティオス","stats":[80,90,80,130,110,110],"types":["ドラゴン","エスパー"]},{"n":382,"name":"カイオーガ","stats":[100,100,90,150,140,90],"types":["みず"]},{"n":383,"name":"グラードン","stats":[100,150,140,100,90,90],"types":["じめん"]},{"n":384,"name":"レックウザ","stats":[105,150,90,150,90,95],"types":["ドラゴン","ひこう"]},{"n":385,"name":"ジラーチ","stats":[100,100,100,100,100,100],"types":["はがね","エスパー"]},{"n":386,"name":"デオキシス","stats":[50,150,50,150,50,150],"types":["エスパー"]},{"n":387,"name":"ナエトル","stats":[55,68,64,45,55,31],"types":["くさ"]},{"n":388,"name":"ハヤシガメ","stats":[75,89,85,55,65,36],"types":["くさ"]},{"n":389,"name":"ドダイトス","stats":[95,109,105,75,85,56],"types":["くさ","じめん"]},{"n":390,"name":"ヒコザル","stats":[44,58,44,58,44,61],"types":["ほのお"]},{"n":391,"name":"モウカザル","stats":[64,78,52,78,52,81],"types":["ほのお","かくとう"]},{"n":392,"name":"ゴウカザル","stats":[76,104,71,104,71,108],"types":["ほのお","かくとう"]},{"n":393,"name":"ポッチャマ","stats":[53,51,53,61,56,40],"types":["みず"]},{"n":394,"name":"ポッタイシ","stats":[64,66,68,81,76,50],"types":["みず"]},{"n":395,"name":"エンペルト","stats":[84,86,88,111,101,60],"types":["みず","はがね"]},{"n":396,"name":"ムックル","stats":[40,55,30,30,30,60],"types":["ノーマル","ひこう"]},{"n":397,"name":"ムクバード","stats":[55,75,50,40,40,80],"types":["ノーマル","ひこう"]},{"n":398,"name":"ムクホーク","stats":[85,120,70,50,60,100],"types":["ノーマル","ひこう"]},{"n":399,"name":"ビッパ","stats":[59,45,40,35,40,31],"types":["ノーマル"]},{"n":400,"name":"ビーダル","stats":[79,85,60,55,60,71],"types":["ノーマル","みず"]},{"n":401,"name":"コロボーシ","stats":[37,25,41,25,41,25],"types":["むし"]},{"n":402,"name":"コロトック","stats":[77,85,51,55,51,65],"types":["むし"]},{"n":403,"name":"コリンク","stats":[45,65,34,40,34,45],"types":["でんき"]},{"n":404,"name":"ルクシオ","stats":[60,85,49,60,49,60],"types":["でんき"]},{"n":405,"name":"レントラー","stats":[80,120,79,95,79,70],"types":["でんき"]},{"n":406,"name":"スボミー","stats":[40,30,35,50,70,55],"types":["くさ","どく"]},{"n":407,"name":"ロズレイド","stats":[60,70,65,125,105,90],"types":["くさ","どく"]},{"n":408,"name":"ズガイドス","stats":[67,125,40,30,30,58],"types":["いわ"]},{"n":409,"name":"ラムパルド","stats":[97,165,60,65,50,58],"types":["いわ"]},{"n":410,"name":"タテトプス","stats":[30,42,118,42,88,30],"types":["いわ","はがね"]},{"n":411,"name":"トリデプス","stats":[60,52,168,47,138,30],"types":["いわ","はがね"]},{"n":412,"name":"ミノムッチ","stats":[40,29,45,29,45,36],"types":["むし"]},{"n":413,"name":"ミノマダム","stats":[60,59,85,79,105,36],"types":["むし","くさ"]},{"n":414,"name":"ガーメイル","stats":[70,94,50,94,50,66],"types":["むし","ひこう"]},{"n":415,"name":"ミツハニー","stats":[30,30,42,30,42,70],"types":["むし","ひこう"]},{"n":416,"name":"ビークイン","stats":[70,80,102,80,102,40],"types":["むし","ひこう"]},{"n":417,"name":"パチリス","stats":[60,45,70,45,90,95],"types":["でんき"]},{"n":418,"name":"ブイゼル","stats":[55,65,35,60,30,85],"types":["みず"]},{"n":419,"name":"フローゼル","stats":[85,105,55,85,50,115],"types":["みず"]},{"n":420,"name":"チェリンボ","stats":[45,35,45,62,53,35],"types":["くさ"]},{"n":421,"name":"チェリム","stats":[70,60,70,87,78,85],"types":["くさ"]},{"n":422,"name":"カラナクシ","stats":[76,48,48,57,62,34],"types":["みず"]},{"n":423,"name":"トリトドン","stats":[111,83,68,92,82,39],"types":["みず","じめん"]},{"n":424,"name":"エテボース","stats":[75,100,66,60,66,115],"types":["ノーマル"]},{"n":425,"name":"フワンテ","stats":[90,50,34,60,44,70],"types":["ゴースト","ひこう"]},{"n":426,"name":"フワライド","stats":[150,80,44,90,54,80],"types":["ゴースト","ひこう"]},{"n":427,"name":"ミミロル","stats":[55,66,44,44,56,85],"types":["ノーマル"]},{"n":428,"name":"ミミロップ","stats":[65,76,84,54,96,105],"types":["ノーマル"]},{"n":429,"name":"ムウマージ","stats":[60,60,60,105,105,105],"types":["ゴースト"]},{"n":430,"name":"ドンカラス","stats":[100,125,52,105,52,71],"types":["あく","ひこう"]},{"n":431,"name":"ニャルマー","stats":[49,55,42,42,37,85],"types":["ノーマル"]},{"n":432,"name":"ブニャット","stats":[71,82,64,64,59,112],"types":["ノーマル"]},{"n":433,"name":"リーシャン","stats":[45,30,50,65,50,45],"types":["エスパー"]},{"n":434,"name":"スカンプー","stats":[63,63,47,41,41,74],"types":["どく","あく"]},{"n":435,"name":"スカタンク","stats":[103,93,67,71,61,84],"types":["どく","あく"]},{"n":436,"name":"ドーミラー","stats":[57,24,86,24,86,23],"types":["はがね","エスパー"]},{"n":437,"name":"ドータクン","stats":[67,89,116,79,116,33],"types":["はがね","エスパー"]},{"n":438,"name":"ウソハチ","stats":[50,80,95,10,45,10],"types":["いわ"]},{"n":439,"name":"マネネ","stats":[20,25,45,70,90,60],"types":["エスパー","フェアリー"]},{"n":440,"name":"ピンプク","stats":[100,5,5,15,65,30],"types":["ノーマル"]},{"n":441,"name":"ペラップ","stats":[76,65,45,92,42,91],"types":["ノーマル","ひこう"]},{"n":442,"name":"ミカルゲ","stats":[50,92,108,92,108,35],"types":["ゴースト","あく"]},{"n":443,"name":"フカマル","stats":[58,70,45,40,45,42],"types":["ドラゴン","じめん"]},{"n":444,"name":"ガバイト","stats":[68,90,65,50,55,82],"types":["ドラゴン","じめん"]},{"n":445,"name":"ガブリアス","stats":[108,130,95,80,85,102],"types":["ドラゴン","じめん"]},{"n":446,"name":"ゴンベ","stats":[135,85,40,40,85,5],"types":["ノーマル"]},{"n":447,"name":"リオル","stats":[40,70,40,35,40,60],"types":["かくとう"]},{"n":448,"name":"ルカリオ","stats":[70,110,70,115,70,90],"types":["かくとう","はがね"]},{"n":449,"name":"ヒポポタス","stats":[68,72,78,38,42,32],"types":["じめん"]},{"n":450,"name":"カバルドン","stats":[108,112,118,68,72,47],"types":["じめん"]},{"n":451,"name":"スコルピ","stats":[40,50,90,30,55,65],"types":["どく","むし"]},{"n":452,"name":"ドラピオン","stats":[70,90,110,60,75,95],"types":["どく","あく"]},{"n":453,"name":"グレッグル","stats":[48,61,40,61,40,50],"types":["どく","かくとう"]},{"n":454,"name":"ドクロッグ","stats":[83,106,65,86,65,85],"types":["どく","かくとう"]},{"n":455,"name":"マスキッパ","stats":[74,100,72,90,72,46],"types":["くさ"]},{"n":456,"name":"ケイコウオ","stats":[49,49,56,49,61,66],"types":["みず"]},{"n":457,"name":"ネオラント","stats":[69,69,76,69,86,91],"types":["みず"]},{"n":458,"name":"タマンタ","stats":[45,20,50,60,120,50],"types":["みず","ひこう"]},{"n":459,"name":"ユキカブリ","stats":[60,62,50,62,60,40],"types":["くさ","こおり"]},{"n":460,"name":"ユキノオー","stats":[90,92,75,92,85,60],"types":["くさ","こおり"]},{"n":461,"name":"マニューラ","stats":[70,120,65,45,85,125],"types":["あく","こおり"]},{"n":462,"name":"ジバコイル","stats":[70,70,115,130,90,60],"types":["でんき","はがね"]},{"n":463,"name":"ベロベルト","stats":[110,85,95,80,95,50],"types":["ノーマル"]},{"n":464,"name":"ドサイドン","stats":[115,140,130,55,55,40],"types":["じめん","いわ"]},{"n":465,"name":"モジャンボ","stats":[100,100,125,110,50,50],"types":["くさ"]},{"n":466,"name":"エレキブル","stats":[75,123,67,95,85,95],"types":["でんき"]},{"n":467,"name":"ブーバーン","stats":[75,95,67,125,95,83],"types":["ほのお"]},{"n":468,"name":"トゲキッス","stats":[85,50,95,120,115,80],"types":["フェアリー","ひこう"]},{"n":469,"name":"メガヤンマ","stats":[86,76,86,116,56,95],"types":["むし","ひこう"]},{"n":470,"name":"リーフィア","stats":[65,110,130,60,65,95],"types":["くさ"]},{"n":471,"name":"グレイシア","stats":[65,60,110,130,95,65],"types":["こおり"]},{"n":472,"name":"グライオン","stats":[75,95,125,45,75,95],"types":["じめん","ひこう"]},{"n":473,"name":"マンムー","stats":[110,130,80,70,60,80],"types":["こおり","じめん"]},{"n":474,"name":"ポリゴンＺ","stats":[85,80,70,135,75,90],"types":["ノーマル"]},{"n":475,"name":"エルレイド","stats":[68,125,65,65,115,80],"types":["エスパー","かくとう"]},{"n":476,"name":"ダイノーズ","stats":[60,55,145,75,150,40],"types":["いわ","はがね"]},{"n":477,"name":"ヨノワール","stats":[45,100,135,65,135,45],"types":["ゴースト"]},{"n":478,"name":"ユキメノコ","stats":[70,80,70,80,70,110],"types":["こおり","ゴースト"]},{"n":479,"name":"ロトム","stats":[50,50,77,95,77,91],"types":["でんき","ゴースト"]},{"n":480,"name":"ユクシー","stats":[75,75,130,75,130,95],"types":["エスパー"]},{"n":481,"name":"エムリット","stats":[80,105,105,105,105,80],"types":["エスパー"]},{"n":482,"name":"アグノム","stats":[75,125,70,125,70,115],"types":["エスパー"]},{"n":483,"name":"ディアルガ","stats":[100,120,120,150,100,90],"types":["はがね","ドラゴン"]},{"n":484,"name":"パルキア","stats":[90,120,100,150,120,100],"types":["みず","ドラゴン"]},{"n":485,"name":"ヒードラン","stats":[91,90,106,130,106,77],"types":["ほのお","はがね"]},{"n":486,"name":"レジギガス","stats":[110,160,110,80,110,100],"types":["ノーマル"]},{"n":487,"name":"ギラティナ","stats":[150,100,120,100,120,90],"types":["ゴースト","ドラゴン"]},{"n":488,"name":"クレセリア","stats":[120,70,120,75,130,85],"types":["エスパー"]},{"n":489,"name":"フィオネ","stats":[80,80,80,80,80,80],"types":["みず"]},{"n":490,"name":"マナフィ","stats":[100,100,100,100,100,100],"types":["みず"]},{"n":491,"name":"ダークライ","stats":[70,90,90,135,90,125],"types":["あく"]},{"n":492,"name":"シェイミ","stats":[100,100,100,100,100,100],"types":["くさ"]},{"n":493,"name":"アルセウス","stats":[120,120,120,120,120,120],"types":["ノーマル"]},{"n":494,"name":"ビクティニ","stats":[100,100,100,100,100,100],"types":["エスパー","ほのお"]},{"n":495,"name":"ツタージャ","stats":[45,45,55,45,55,63],"types":["くさ"]},{"n":496,"name":"ジャノビー","stats":[60,60,75,60,75,83],"types":["くさ"]},{"n":497,"name":"ジャローダ","stats":[75,75,95,75,95,113],"types":["くさ"]},{"n":498,"name":"ポカブ","stats":[65,63,45,45,45,45],"types":["ほのお"]},{"n":499,"name":"チャオブー","stats":[90,93,55,70,55,55],"types":["ほのお","かくとう"]},{"n":500,"name":"エンブオー","stats":[110,123,65,100,65,65],"types":["ほのお","かくとう"]},{"n":501,"name":"ミジュマル","stats":[55,55,45,63,45,45],"types":["みず"]},{"n":502,"name":"フタチマル","stats":[75,75,60,83,60,60],"types":["みず"]},{"n":503,"name":"ダイケンキ","stats":[95,100,85,108,70,70],"types":["みず"]},{"n":504,"name":"ミネズミ","stats":[45,55,39,35,39,42],"types":["ノーマル"]},{"n":505,"name":"ミルホッグ","stats":[60,85,69,60,69,77],"types":["ノーマル"]},{"n":506,"name":"ヨーテリー","stats":[45,60,45,25,45,55],"types":["ノーマル"]},{"n":507,"name":"ハーデリア","stats":[65,80,65,35,65,60],"types":["ノーマル"]},{"n":508,"name":"ムーランド","stats":[85,110,90,45,90,80],"types":["ノーマル"]},{"n":509,"name":"チョロネコ","stats":[41,50,37,50,37,66],"types":["あく"]},{"n":510,"name":"レパルダス","stats":[64,88,50,88,50,106],"types":["あく"]},{"n":511,"name":"ヤナップ","stats":[50,53,48,53,48,64],"types":["くさ"]},{"n":512,"name":"ヤナッキー","stats":[75,98,63,98,63,101],"types":["くさ"]},{"n":513,"name":"バオップ","stats":[50,53,48,53,48,64],"types":["ほのお"]},{"n":514,"name":"バオッキー","stats":[75,98,63,98,63,101],"types":["ほのお"]},{"n":515,"name":"ヒヤップ","stats":[50,53,48,53,48,64],"types":["みず"]},{"n":516,"name":"ヒヤッキー","stats":[75,98,63,98,63,101],"types":["みず"]},{"n":517,"name":"ムンナ","stats":[76,25,45,67,55,24],"types":["エスパー"]},{"n":518,"name":"ムシャーナ","stats":[116,55,85,107,95,29],"types":["エスパー"]},{"n":519,"name":"マメパト","stats":[50,55,50,36,30,43],"types":["ノーマル","ひこう"]},{"n":520,"name":"ハトーボー","stats":[62,77,62,50,42,65],"types":["ノーマル","ひこう"]},{"n":521,"name":"ケンホロウ","stats":[80,115,80,65,55,93],"types":["ノーマル","ひこう"]},{"n":522,"name":"シママ","stats":[45,60,32,50,32,76],"types":["でんき"]},{"n":523,"name":"ゼブライカ","stats":[75,100,63,80,63,116],"types":["でんき"]},{"n":524,"name":"ダンゴロ","stats":[55,75,85,25,25,15],"types":["いわ"]},{"n":525,"name":"ガントル","stats":[70,105,105,50,40,20],"types":["いわ"]},{"n":526,"name":"ギガイアス","stats":[85,135,130,60,80,25],"types":["いわ"]},{"n":527,"name":"コロモリ","stats":[65,45,43,55,43,72],"types":["エスパー","ひこう"]},{"n":528,"name":"ココロモリ","stats":[67,57,55,77,55,114],"types":["エスパー","ひこう"]},{"n":529,"name":"モグリュー","stats":[60,85,40,30,45,68],"types":["じめん"]},{"n":530,"name":"ドリュウズ","stats":[110,135,60,50,65,88],"types":["じめん","はがね"]},{"n":531,"name":"タブンネ","stats":[103,60,86,60,86,50],"types":["ノーマル"]},{"n":532,"name":"ドッコラー","stats":[75,80,55,25,35,35],"types":["かくとう"]},{"n":533,"name":"ドテッコツ","stats":[85,105,85,40,50,40],"types":["かくとう"]},{"n":534,"name":"ローブシン","stats":[105,140,95,55,65,45],"types":["かくとう"]},{"n":535,"name":"オタマロ","stats":[50,50,40,50,40,64],"types":["みず"]},{"n":536,"name":"ガマガル","stats":[75,65,55,65,55,69],"types":["みず","じめん"]},{"n":537,"name":"ガマゲロゲ","stats":[105,95,75,85,75,74],"types":["みず","じめん"]},{"n":538,"name":"ナゲキ","stats":[120,100,85,30,85,45],"types":["かくとう"]},{"n":539,"name":"ダゲキ","stats":[75,125,75,30,75,85],"types":["かくとう"]},{"n":540,"name":"クルミル","stats":[45,53,70,40,60,42],"types":["むし","くさ"]},{"n":541,"name":"クルマユ","stats":[55,63,90,50,80,42],"types":["むし","くさ"]},{"n":542,"name":"ハハコモリ","stats":[75,103,80,70,80,92],"types":["むし","くさ"]},{"n":543,"name":"フシデ","stats":[30,45,59,30,39,57],"types":["むし","どく"]},{"n":544,"name":"ホイーガ","stats":[40,55,99,40,79,47],"types":["むし","どく"]},{"n":545,"name":"ペンドラー","stats":[60,100,89,55,69,112],"types":["むし","どく"]},{"n":546,"name":"モンメン","stats":[40,27,60,37,50,66],"types":["くさ","フェアリー"]},{"n":547,"name":"エルフーン","stats":[60,67,85,77,75,116],"types":["くさ","フェアリー"]},{"n":548,"name":"チュリネ","stats":[45,35,50,70,50,30],"types":["くさ"]},{"n":549,"name":"ドレディア","stats":[70,60,75,110,75,90],"types":["くさ"]},{"n":550,"name":"バスラオ","stats":[70,92,65,80,55,98],"types":["みず"]},{"n":551,"name":"メグロコ","stats":[50,72,35,35,35,65],"types":["じめん","あく"]},{"n":552,"name":"ワルビル","stats":[60,82,45,45,45,74],"types":["じめん","あく"]},{"n":553,"name":"ワルビアル","stats":[95,117,80,65,70,92],"types":["じめん","あく"]},{"n":554,"name":"ダルマッカ","stats":[70,90,45,15,45,50],"types":["ほのお"]},{"n":555,"name":"ヒヒダルマ","stats":[105,140,55,30,55,95],"types":["ほのお"]},{"n":556,"name":"マラカッチ","stats":[75,86,67,106,67,60],"types":["くさ"]},{"n":557,"name":"イシズマイ","stats":[50,65,85,35,35,55],"types":["むし","いわ"]},{"n":558,"name":"イワパレス","stats":[70,105,125,65,75,45],"types":["むし","いわ"]},{"n":559,"name":"ズルッグ","stats":[50,75,70,35,70,48],"types":["あく","かくとう"]},{"n":560,"name":"ズルズキン","stats":[65,90,115,45,115,58],"types":["あく","かくとう"]},{"n":561,"name":"シンボラー","stats":[72,58,80,103,80,97],"types":["エスパー","ひこう"]},{"n":562,"name":"デスマス","stats":[38,30,85,55,65,30],"types":["ゴースト"]},{"n":563,"name":"デスカーン","stats":[58,50,145,95,105,30],"types":["ゴースト"]},{"n":564,"name":"プロトーガ","stats":[54,78,103,53,45,22],"types":["みず","いわ"]},{"n":565,"name":"アバゴーラ","stats":[74,108,133,83,65,32],"types":["みず","いわ"]},{"n":566,"name":"アーケン","stats":[55,112,45,74,45,70],"types":["いわ","ひこう"]},{"n":567,"name":"アーケオス","stats":[75,140,65,112,65,110],"types":["いわ","ひこう"]},{"n":568,"name":"ヤブクロン","stats":[50,50,62,40,62,65],"types":["どく"]},{"n":569,"name":"ダストダス","stats":[80,95,82,60,82,75],"types":["どく"]},{"n":570,"name":"ゾロア","stats":[40,65,40,80,40,65],"types":["あく"]},{"n":571,"name":"ゾロアーク","stats":[60,105,60,120,60,105],"types":["あく"]},{"n":572,"name":"チラーミィ","stats":[55,50,40,40,40,75],"types":["ノーマル"]},{"n":573,"name":"チラチーノ","stats":[75,95,60,65,60,115],"types":["ノーマル"]},{"n":574,"name":"ゴチム","stats":[45,30,50,55,65,45],"types":["エスパー"]},{"n":575,"name":"ゴチミル","stats":[60,45,70,75,85,55],"types":["エスパー"]},{"n":576,"name":"ゴチルゼル","stats":[70,55,95,95,110,65],"types":["エスパー"]},{"n":577,"name":"ユニラン","stats":[45,30,40,105,50,20],"types":["エスパー"]},{"n":578,"name":"ダブラン","stats":[65,40,50,125,60,30],"types":["エスパー"]},{"n":579,"name":"ランクルス","stats":[110,65,75,125,85,30],"types":["エスパー"]},{"n":580,"name":"コアルヒー","stats":[62,44,50,44,50,55],"types":["みず","ひこう"]},{"n":581,"name":"スワンナ","stats":[75,87,63,87,63,98],"types":["みず","ひこう"]},{"n":582,"name":"バニプッチ","stats":[36,50,50,65,60,44],"types":["こおり"]},{"n":583,"name":"バニリッチ","stats":[51,65,65,80,75,59],"types":["こおり"]},{"n":584,"name":"バイバニラ","stats":[71,95,85,110,95,79],"types":["こおり"]},{"n":585,"name":"シキジカ","stats":[60,60,50,40,50,75],"types":["ノーマル","くさ"]},{"n":586,"name":"メブキジカ","stats":[80,100,70,60,70,95],"types":["ノーマル","くさ"]},{"n":587,"name":"エモンガ","stats":[55,75,60,75,60,103],"types":["でんき","ひこう"]},{"n":588,"name":"カブルモ","stats":[50,75,45,40,45,60],"types":["むし"]},{"n":589,"name":"シュバルゴ","stats":[70,135,105,60,105,20],"types":["むし","はがね"]},{"n":590,"name":"タマゲタケ","stats":[69,55,45,55,55,15],"types":["くさ","どく"]},{"n":591,"name":"モロバレル","stats":[114,85,70,85,80,30],"types":["くさ","どく"]},{"n":592,"name":"プルリル","stats":[55,40,50,65,85,40],"types":["みず","ゴースト"]},{"n":593,"name":"ブルンゲル","stats":[100,60,70,85,105,60],"types":["みず","ゴースト"]},{"n":594,"name":"ママンボウ","stats":[165,75,80,40,45,65],"types":["みず"]},{"n":595,"name":"バチュル","stats":[50,47,50,57,50,65],"types":["むし","でんき"]},{"n":596,"name":"デンチュラ","stats":[70,77,60,97,60,108],"types":["むし","でんき"]},{"n":597,"name":"テッシード","stats":[44,50,91,24,86,10],"types":["くさ","はがね"]},{"n":598,"name":"ナットレイ","stats":[74,94,131,54,116,20],"types":["くさ","はがね"]},{"n":599,"name":"ギアル","stats":[40,55,70,45,60,30],"types":["はがね"]},{"n":600,"name":"ギギアル","stats":[60,80,95,70,85,50],"types":["はがね"]},{"n":601,"name":"ギギギアル","stats":[60,100,115,70,85,90],"types":["はがね"]},{"n":602,"name":"シビシラス","stats":[35,55,40,45,40,60],"types":["でんき"]},{"n":603,"name":"シビビール","stats":[65,85,70,75,70,40],"types":["でんき"]},{"n":604,"name":"シビルドン","stats":[85,115,80,105,80,50],"types":["でんき"]},{"n":605,"name":"リグレー","stats":[55,55,55,85,55,30],"types":["エスパー"]},{"n":606,"name":"オーベム","stats":[75,75,75,125,95,40],"types":["エスパー"]},{"n":607,"name":"ヒトモシ","stats":[50,30,55,65,55,20],"types":["ゴースト","ほのお"]},{"n":608,"name":"ランプラー","stats":[60,40,60,95,60,55],"types":["ゴースト","ほのお"]},{"n":609,"name":"シャンデラ","stats":[60,55,90,145,90,80],"types":["ゴースト","ほのお"]},{"n":610,"name":"キバゴ","stats":[46,87,60,30,40,57],"types":["ドラゴン"]},{"n":611,"name":"オノンド","stats":[66,117,70,40,50,67],"types":["ドラゴン"]},{"n":612,"name":"オノノクス","stats":[76,147,90,60,70,97],"types":["ドラゴン"]},{"n":613,"name":"クマシュン","stats":[55,70,40,60,40,40],"types":["こおり"]},{"n":614,"name":"ツンベアー","stats":[95,130,80,70,80,50],"types":["こおり"]},{"n":615,"name":"フリージオ","stats":[80,50,50,95,135,105],"types":["こおり"]},{"n":616,"name":"チョボマキ","stats":[50,40,85,40,65,25],"types":["むし"]},{"n":617,"name":"アギルダー","stats":[80,70,40,100,60,145],"types":["むし"]},{"n":618,"name":"マッギョ","stats":[109,66,84,81,99,32],"types":["じめん","でんき"]},{"n":619,"name":"コジョフー","stats":[45,85,50,55,50,65],"types":["かくとう"]},{"n":620,"name":"コジョンド","stats":[65,125,60,95,60,105],"types":["かくとう"]},{"n":621,"name":"クリムガン","stats":[77,120,90,60,90,48],"types":["ドラゴン"]},{"n":622,"name":"ゴビット","stats":[59,74,50,35,50,35],"types":["じめん","ゴースト"]},{"n":623,"name":"ゴルーグ","stats":[89,124,80,55,80,55],"types":["じめん","ゴースト"]},{"n":624,"name":"コマタナ","stats":[45,85,70,40,40,60],"types":["あく","はがね"]},{"n":625,"name":"キリキザン","stats":[65,125,100,60,70,70],"types":["あく","はがね"]},{"n":626,"name":"バッフロン","stats":[95,110,95,40,95,55],"types":["ノーマル"]},{"n":627,"name":"ワシボン","stats":[70,83,50,37,50,60],"types":["ノーマル","ひこう"]},{"n":628,"name":"ウォーグル","stats":[100,123,75,57,75,80],"types":["ノーマル","ひこう"]},{"n":629,"name":"バルチャイ","stats":[70,55,75,45,65,60],"types":["あく","ひこう"]},{"n":630,"name":"バルジーナ","stats":[110,65,105,55,95,80],"types":["あく","ひこう"]},{"n":631,"name":"クイタラン","stats":[85,97,66,105,66,65],"types":["ほのお"]},{"n":632,"name":"アイアント","stats":[58,109,112,48,48,109],"types":["むし","はがね"]},{"n":633,"name":"モノズ","stats":[52,65,50,45,50,38],"types":["あく","ドラゴン"]},{"n":634,"name":"ジヘッド","stats":[72,85,70,65,70,58],"types":["あく","ドラゴン"]},{"n":635,"name":"サザンドラ","stats":[92,105,90,125,90,98],"types":["あく","ドラゴン"]},{"n":636,"name":"メラルバ","stats":[55,85,55,50,55,60],"types":["むし","ほのお"]},{"n":637,"name":"ウルガモス","stats":[85,60,65,135,105,100],"types":["むし","ほのお"]},{"n":638,"name":"コバルオン","stats":[91,90,129,90,72,108],"types":["はがね","かくとう"]},{"n":639,"name":"テラキオン","stats":[91,129,90,72,90,108],"types":["いわ","かくとう"]},{"n":640,"name":"ビリジオン","stats":[91,90,72,90,129,108],"types":["くさ","かくとう"]},{"n":641,"name":"トルネロス","stats":[79,115,70,125,80,111],"types":["ひこう"]},{"n":642,"name":"ボルトロス","stats":[79,115,70,125,80,111],"types":["でんき","ひこう"]},{"n":643,"name":"レシラム","stats":[100,120,100,150,120,90],"types":["ドラゴン","ほのお"]},{"n":644,"name":"ゼクロム","stats":[100,150,120,120,100,90],"types":["ドラゴン","でんき"]},{"n":645,"name":"ランドロス","stats":[89,125,90,115,80,101],"types":["じめん","ひこう"]},{"n":646,"name":"キュレム","stats":[125,130,90,130,90,95],"types":["ドラゴン","こおり"]},{"n":647,"name":"ケルディオ","stats":[91,72,90,129,90,108],"types":["みず","かくとう"]},{"n":648,"name":"メロエッタ","stats":[100,77,77,128,128,90],"types":["ノーマル","エスパー"]},{"n":649,"name":"ゲノセクト","stats":[71,120,95,120,95,99],"types":["むし","はがね"]},{"n":650,"name":"ハリマロン","stats":[56,61,65,48,45,38],"types":["くさ"]},{"n":651,"name":"ハリボーグ","stats":[61,78,95,56,58,57],"types":["くさ"]},{"n":652,"name":"ブリガロン","stats":[88,107,122,74,75,64],"types":["くさ","かくとう"]},{"n":653,"name":"フォッコ","stats":[40,45,40,62,60,60],"types":["ほのお"]},{"n":654,"name":"テールナー","stats":[59,59,58,90,70,73],"types":["ほのお"]},{"n":655,"name":"マフォクシー","stats":[75,69,72,114,100,104],"types":["ほのお","エスパー"]},{"n":656,"name":"ケロマツ","stats":[41,56,40,62,44,71],"types":["みず"]},{"n":657,"name":"ゲコガシラ","stats":[54,63,52,83,56,97],"types":["みず"]},{"n":658,"name":"ゲッコウガ","stats":[72,95,67,103,71,122],"types":["みず","あく"]},{"n":659,"name":"ホルビー","stats":[38,36,38,32,36,57],"types":["ノーマル"]},{"n":660,"name":"ホルード","stats":[85,56,77,50,77,78],"types":["ノーマル","じめん"]},{"n":661,"name":"ヤヤコマ","stats":[45,50,43,40,38,62],"types":["ノーマル","ひこう"]},{"n":662,"name":"ヒノヤコマ","stats":[62,73,55,56,52,84],"types":["ほのお","ひこう"]},{"n":663,"name":"ファイアロー","stats":[78,81,71,74,69,126],"types":["ほのお","ひこう"]},{"n":664,"name":"コフキムシ","stats":[38,35,40,27,25,35],"types":["むし"]},{"n":665,"name":"コフーライ","stats":[45,22,60,27,30,29],"types":["むし"]},{"n":666,"name":"ビビヨン","stats":[80,52,50,90,50,89],"types":["むし","ひこう"]},{"n":667,"name":"シシコ","stats":[62,50,58,73,54,72],"types":["ほのお","ノーマル"]},{"n":668,"name":"カエンジシ","stats":[86,68,72,109,66,106],"types":["ほのお","ノーマル"]},{"n":669,"name":"フラベベ","stats":[44,38,39,61,79,42],"types":["フェアリー"]},{"n":670,"name":"フラエッテ","stats":[54,45,47,75,98,52],"types":["フェアリー"]},{"n":671,"name":"フラージェス","stats":[78,65,68,112,154,75],"types":["フェアリー"]},{"n":672,"name":"メェークル","stats":[66,65,48,62,57,52],"types":["くさ"]},{"n":673,"name":"ゴーゴート","stats":[123,100,62,97,81,68],"types":["くさ"]},{"n":674,"name":"ヤンチャム","stats":[67,82,62,46,48,43],"types":["かくとう"]},{"n":675,"name":"ゴロンダ","stats":[95,124,78,69,71,58],"types":["かくとう","あく"]},{"n":676,"name":"トリミアン","stats":[75,80,60,65,90,102],"types":["ノーマル"]},{"n":677,"name":"ニャスパー","stats":[62,48,54,63,60,68],"types":["エスパー"]},{"n":678,"name":"ニャオニクス","stats":[74,48,76,83,81,104],"types":["エスパー"]},{"n":679,"name":"ヒトツキ","stats":[45,80,100,35,37,28],"types":["はがね","ゴースト"]},{"n":680,"name":"ニダンギル","stats":[59,110,150,45,49,35],"types":["はがね","ゴースト"]},{"n":681,"name":"ギルガルド","stats":[60,50,140,50,140,60],"types":["はがね","ゴースト"]},{"n":682,"name":"シュシュプ","stats":[78,52,60,63,65,23],"types":["フェアリー"]},{"n":683,"name":"フレフワン","stats":[101,72,72,99,89,29],"types":["フェアリー"]},{"n":684,"name":"ペロッパフ","stats":[62,48,66,59,57,49],"types":["フェアリー"]},{"n":685,"name":"ペロリーム","stats":[82,80,86,85,75,72],"types":["フェアリー"]},{"n":686,"name":"マーイーカ","stats":[53,54,53,37,46,45],"types":["あく","エスパー"]},{"n":687,"name":"カラマネロ","stats":[86,92,88,68,75,73],"types":["あく","エスパー"]},{"n":688,"name":"カメテテ","stats":[42,52,67,39,56,50],"types":["いわ","みず"]},{"n":689,"name":"ガメノデス","stats":[72,105,115,54,86,68],"types":["いわ","みず"]},{"n":690,"name":"クズモー","stats":[50,60,60,60,60,30],"types":["どく","みず"]},{"n":691,"name":"ドラミドロ","stats":[65,75,90,97,123,44],"types":["どく","ドラゴン"]},{"n":692,"name":"ウデッポウ","stats":[50,53,62,58,63,44],"types":["みず"]},{"n":693,"name":"ブロスター","stats":[71,73,88,120,89,59],"types":["みず"]},{"n":694,"name":"エリキテル","stats":[44,38,33,61,43,70],"types":["でんき","ノーマル"]},{"n":695,"name":"エレザード","stats":[62,55,52,109,94,109],"types":["でんき","ノーマル"]},{"n":696,"name":"チゴラス","stats":[58,89,77,45,45,48],"types":["いわ","ドラゴン"]},{"n":697,"name":"ガチゴラス","stats":[82,121,119,69,59,71],"types":["いわ","ドラゴン"]},{"n":698,"name":"アマルス","stats":[77,59,50,67,63,46],"types":["いわ","こおり"]},{"n":699,"name":"アマルルガ","stats":[123,77,72,99,92,58],"types":["いわ","こおり"]},{"n":700,"name":"ニンフィア","stats":[95,65,65,110,130,60],"types":["フェアリー"]},{"n":701,"name":"ルチャブル","stats":[78,92,75,74,63,118],"types":["かくとう","ひこう"]},{"n":702,"name":"デデンネ","stats":[67,58,57,81,67,101],"types":["でんき","フェアリー"]},{"n":703,"name":"メレシー","stats":[50,50,150,50,150,50],"types":["いわ","フェアリー"]},{"n":704,"name":"ヌメラ","stats":[45,50,35,55,75,40],"types":["ドラゴン"]},{"n":705,"name":"ヌメイル","stats":[68,75,53,83,113,60],"types":["ドラゴン"]},{"n":706,"name":"ヌメルゴン","stats":[90,100,70,110,150,80],"types":["ドラゴン"]},{"n":707,"name":"クレッフィ","stats":[57,80,91,80,87,75],"types":["はがね","フェアリー"]},{"n":708,"name":"ボクレー","stats":[43,70,48,50,60,38],"types":["ゴースト","くさ"]},{"n":709,"name":"オーロット","stats":[85,110,76,65,82,56],"types":["ゴースト","くさ"]},{"n":710,"name":"バケッチャ","stats":[49,66,70,44,55,51],"types":["ゴースト","くさ"]},{"n":711,"name":"パンプジン","stats":[65,90,122,58,75,84],"types":["ゴースト","くさ"]},{"n":712,"name":"カチコール","stats":[55,69,85,32,35,28],"types":["こおり"]},{"n":713,"name":"クレベース","stats":[95,117,184,44,46,28],"types":["こおり"]},{"n":714,"name":"オンバット","stats":[40,30,35,45,40,55],"types":["ひこう","ドラゴン"]},{"n":715,"name":"オンバーン","stats":[85,70,80,97,80,123],"types":["ひこう","ドラゴン"]},{"n":716,"name":"ゼルネアス","stats":[126,131,95,131,98,99],"types":["フェアリー"]},{"n":717,"name":"イベルタル","stats":[126,131,95,131,98,99],"types":["あく","ひこう"]},{"n":718,"name":"ジガルデ","stats":[108,100,121,81,95,95],"types":["ドラゴン","じめん"]},{"n":719,"name":"ディアンシー","stats":[50,100,150,100,150,50],"types":["いわ","フェアリー"]},{"n":720,"name":"フーパ","stats":[80,110,60,150,130,70],"types":["エスパー","ゴースト"]},{"n":721,"name":"ボルケニオン","stats":[80,110,120,130,90,70],"types":["ほのお","みず"]},{"n":722,"name":"モクロー","stats":[68,55,55,50,50,42],"types":["くさ","ひこう"]},{"n":723,"name":"フクスロー","stats":[78,75,75,70,70,52],"types":["くさ","ひこう"]},{"n":724,"name":"ジュナイパー","stats":[78,107,75,100,100,70],"types":["くさ","ゴースト"]},{"n":725,"name":"ニャビー","stats":[45,65,40,60,40,70],"types":["ほのお"]},{"n":726,"name":"ニャヒート","stats":[65,85,50,80,50,90],"types":["ほのお"]},{"n":727,"name":"ガオガエン","stats":[95,115,90,80,90,60],"types":["ほのお","あく"]},{"n":728,"name":"アシマリ","stats":[50,54,54,66,56,40],"types":["みず"]},{"n":729,"name":"オシャマリ","stats":[60,69,69,91,81,50],"types":["みず"]},{"n":730,"name":"アシレーヌ","stats":[80,74,74,126,116,60],"types":["みず","フェアリー"]},{"n":731,"name":"ツツケラ","stats":[35,75,30,30,30,65],"types":["ノーマル","ひこう"]},{"n":732,"name":"ケララッパ","stats":[55,85,50,40,50,75],"types":["ノーマル","ひこう"]},{"n":733,"name":"ドデカバシ","stats":[80,120,75,75,75,60],"types":["ノーマル","ひこう"]},{"n":734,"name":"ヤングース","stats":[48,70,30,30,30,45],"types":["ノーマル"]},{"n":735,"name":"デカグース","stats":[88,110,60,55,60,45],"types":["ノーマル"]},{"n":736,"name":"アゴジムシ","stats":[47,62,45,55,45,46],"types":["むし"]},{"n":737,"name":"デンヂムシ","stats":[57,82,95,55,75,36],"types":["むし","でんき"]},{"n":738,"name":"クワガノン","stats":[77,70,90,145,75,43],"types":["むし","でんき"]},{"n":739,"name":"マケンカニ","stats":[47,82,57,42,47,63],"types":["かくとう"]},{"n":740,"name":"ケケンカニ","stats":[97,132,77,62,67,43],"types":["かくとう","こおり"]},{"n":741,"name":"オドリドリ","stats":[75,70,70,98,70,93],"types":["ほのお","ひこう"]},{"n":742,"name":"アブリー","stats":[40,45,40,55,40,84],"types":["むし","フェアリー"]},{"n":743,"name":"アブリボン","stats":[60,55,60,95,70,124],"types":["むし","フェアリー"]},{"n":744,"name":"イワンコ","stats":[45,65,40,30,40,60],"types":["いわ"]},{"n":745,"name":"ルガルガン","stats":[75,115,65,55,65,112],"types":["いわ"]},{"n":746,"name":"ヨワシ","stats":[45,20,20,25,25,40],"types":["みず"]},{"n":747,"name":"ヒドイデ","stats":[50,53,62,43,52,45],"types":["どく","みず"]},{"n":748,"name":"ドヒドイデ","stats":[50,63,152,53,142,35],"types":["どく","みず"]},{"n":749,"name":"ドロバンコ","stats":[70,100,70,45,55,45],"types":["じめん"]},{"n":750,"name":"バンバドロ","stats":[100,125,100,55,85,35],"types":["じめん"]},{"n":751,"name":"シズクモ","stats":[38,40,52,40,72,27],"types":["みず","むし"]},{"n":752,"name":"オニシズクモ","stats":[68,70,92,50,132,42],"types":["みず","むし"]},{"n":753,"name":"カリキリ","stats":[40,55,35,50,35,35],"types":["くさ"]},{"n":754,"name":"ラランテス","stats":[70,105,90,80,90,45],"types":["くさ"]},{"n":755,"name":"ネマシュ","stats":[40,35,55,65,75,15],"types":["くさ","フェアリー"]},{"n":756,"name":"マシェード","stats":[60,45,80,90,100,30],"types":["くさ","フェアリー"]},{"n":757,"name":"ヤトウモリ","stats":[48,44,40,71,40,77],"types":["どく","ほのお"]},{"n":758,"name":"エンニュート","stats":[68,64,60,111,60,117],"types":["どく","ほのお"]},{"n":759,"name":"ヌイコグマ","stats":[70,75,50,45,50,50],"types":["ノーマル","かくとう"]},{"n":760,"name":"キテルグマ","stats":[120,125,80,55,60,60],"types":["ノーマル","かくとう"]},{"n":761,"name":"アマカジ","stats":[42,30,38,30,38,32],"types":["くさ"]},{"n":762,"name":"アママイコ","stats":[52,40,48,40,48,62],"types":["くさ"]},{"n":763,"name":"アマージョ","stats":[72,120,98,50,98,72],"types":["くさ"]},{"n":764,"name":"キュワワー","stats":[51,52,90,82,110,100],"types":["フェアリー"]},{"n":765,"name":"ヤレユータン","stats":[90,60,80,90,110,60],"types":["ノーマル","エスパー"]},{"n":766,"name":"ナゲツケサル","stats":[100,120,90,40,60,80],"types":["かくとう"]},{"n":767,"name":"コソクムシ","stats":[25,35,40,20,30,80],"types":["むし","みず"]},{"n":768,"name":"グソクムシャ","stats":[75,125,140,60,90,40],"types":["むし","みず"]},{"n":769,"name":"スナバァ","stats":[55,55,80,70,45,15],"types":["ゴースト","じめん"]},{"n":770,"name":"シロデスナ","stats":[85,75,110,100,75,35],"types":["ゴースト","じめん"]},{"n":771,"name":"ナマコブシ","stats":[55,60,130,30,130,5],"types":["みず"]},{"n":772,"name":"タイプ：ヌル","stats":[95,95,95,95,95,59],"types":["ノーマル"]},{"n":773,"name":"シルヴァディ","stats":[95,95,95,95,95,95],"types":["ノーマル"]},{"n":774,"name":"メテノ","stats":[60,60,100,60,100,60],"types":["いわ","ひこう"]},{"n":775,"name":"ネッコアラ","stats":[65,115,65,75,95,65],"types":["ノーマル"]},{"n":776,"name":"バクガメス","stats":[60,78,135,91,85,36],"types":["ほのお","ドラゴン"]},{"n":777,"name":"トゲデマル","stats":[65,98,63,40,73,96],"types":["でんき","はがね"]},{"n":778,"name":"ミミッキュ","stats":[55,90,80,50,105,96],"types":["ゴースト","フェアリー"]},{"n":779,"name":"ハギギシリ","stats":[68,105,70,70,70,92],"types":["みず","エスパー"]},{"n":780,"name":"ジジーロン","stats":[78,60,85,135,91,36],"types":["ノーマル","ドラゴン"]},{"n":781,"name":"ダダリン","stats":[70,131,100,86,90,40],"types":["ゴースト","くさ"]},{"n":782,"name":"ジャラコ","stats":[45,55,65,45,45,45],"types":["ドラゴン"]},{"n":783,"name":"ジャランゴ","stats":[55,75,90,65,70,65],"types":["ドラゴン","かくとう"]},{"n":784,"name":"ジャラランガ","stats":[75,110,125,100,105,85],"types":["ドラゴン","かくとう"]},{"n":785,"name":"カプ・コケコ","stats":[70,115,85,95,75,130],"types":["でんき","フェアリー"]},{"n":786,"name":"カプ・テテフ","stats":[70,85,75,130,115,95],"types":["エスパー","フェアリー"]},{"n":787,"name":"カプ・ブルル","stats":[70,130,115,85,95,75],"types":["くさ","フェアリー"]},{"n":788,"name":"カプ・レヒレ","stats":[70,75,115,95,130,85],"types":["みず","フェアリー"]},{"n":789,"name":"コスモッグ","stats":[43,29,31,29,31,37],"types":["エスパー"]},{"n":790,"name":"コスモウム","stats":[43,29,131,29,131,37],"types":["エスパー"]},{"n":791,"name":"ソルガレオ","stats":[137,137,107,113,89,97],"types":["エスパー","はがね"]},{"n":792,"name":"ルナアーラ","stats":[137,113,89,137,107,97],"types":["エスパー","ゴースト"]},{"n":793,"name":"ウツロイド","stats":[109,53,47,127,131,103],"types":["いわ","どく"]},{"n":794,"name":"マッシブーン","stats":[107,139,139,53,53,79],"types":["むし","かくとう"]},{"n":795,"name":"フェローチェ","stats":[71,137,37,137,37,151],"types":["むし","かくとう"]},{"n":796,"name":"デンジュモク","stats":[83,89,71,173,71,83],"types":["でんき"]},{"n":797,"name":"テッカグヤ","stats":[97,101,103,107,101,61],"types":["はがね","ひこう"]},{"n":798,"name":"カミツルギ","stats":[59,181,131,59,31,109],"types":["くさ","はがね"]},{"n":799,"name":"アクジキング","stats":[223,101,53,97,53,43],"types":["あく","ドラゴン"]},{"n":800,"name":"ネクロズマ","stats":[97,107,101,127,89,79],"types":["エスパー"]},{"n":801,"name":"マギアナ","stats":[80,95,115,130,115,65],"types":["はがね","フェアリー"]},{"n":802,"name":"マーシャドー","stats":[90,125,80,90,90,125],"types":["かくとう","ゴースト"]},{"n":803,"name":"ベベノム","stats":[67,73,67,73,67,73],"types":["どく"]},{"n":804,"name":"アーゴヨン","stats":[73,73,73,127,73,121],"types":["どく","ドラゴン"]},{"n":805,"name":"ツンデツンデ","stats":[61,131,211,53,101,13],"types":["いわ","はがね"]},{"n":806,"name":"ズガドーン","stats":[53,127,53,151,79,107],"types":["ほのお","ゴースト"]},{"n":807,"name":"ゼラオラ","stats":[88,112,75,102,80,143],"types":["でんき"]},{"n":808,"name":"メルタン","stats":[46,65,65,55,35,34],"types":["はがね"]},{"n":809,"name":"メルメタル","stats":[135,143,143,80,65,34],"types":["はがね"]},{"n":810,"name":"サルノリ","stats":[50,65,50,40,40,65],"types":["くさ"]},{"n":811,"name":"バチンキー","stats":[70,85,70,55,60,80],"types":["くさ"]},{"n":812,"name":"ゴリランダー","stats":[100,125,90,60,70,85],"types":["くさ"]},{"n":813,"name":"ヒバニー","stats":[50,71,40,40,40,69],"types":["ほのお"]},{"n":814,"name":"ラビフット","stats":[65,86,60,55,60,94],"types":["ほのお"]},{"n":815,"name":"エースバーン","stats":[80,116,75,65,75,119],"types":["ほのお"]},{"n":816,"name":"メッソン","stats":[50,40,40,70,40,70],"types":["みず"]},{"n":817,"name":"ジメレオン","stats":[65,60,55,95,55,90],"types":["みず"]},{"n":818,"name":"インテレオン","stats":[70,85,65,125,65,120],"types":["みず"]},{"n":819,"name":"ホシガリス","stats":[70,55,55,35,35,25],"types":["ノーマル"]},{"n":820,"name":"ヨクバリス","stats":[120,95,95,55,75,20],"types":["ノーマル"]},{"n":821,"name":"ココガラ","stats":[38,47,35,33,35,57],"types":["ひこう"]},{"n":822,"name":"アオガラス","stats":[68,67,55,43,55,77],"types":["ひこう"]},{"n":823,"name":"アーマーガア","stats":[98,87,105,53,85,67],"types":["ひこう","はがね"]},{"n":824,"name":"サッチムシ","stats":[25,20,20,25,45,45],"types":["むし"]},{"n":825,"name":"レドームシ","stats":[50,35,80,50,90,30],"types":["むし","エスパー"]},{"n":826,"name":"イオルブ","stats":[60,45,110,80,120,90],"types":["むし","エスパー"]},{"n":827,"name":"クスネ","stats":[40,28,28,47,52,50],"types":["あく"]},{"n":828,"name":"フォクスライ","stats":[70,58,58,87,92,90],"types":["あく"]},{"n":829,"name":"ヒメンカ","stats":[40,40,60,40,60,10],"types":["くさ"]},{"n":830,"name":"ワタシラガ","stats":[60,50,90,80,120,60],"types":["くさ"]},{"n":831,"name":"ウールー","stats":[42,40,55,40,45,48],"types":["ノーマル"]},{"n":832,"name":"バイウールー","stats":[72,80,100,60,90,88],"types":["ノーマル"]},{"n":833,"name":"カムカメ","stats":[50,64,50,38,38,44],"types":["みず"]},{"n":834,"name":"カジリガメ","stats":[90,115,90,48,68,74],"types":["みず","いわ"]},{"n":835,"name":"ワンパチ","stats":[59,45,50,40,50,26],"types":["でんき"]},{"n":836,"name":"パルスワン","stats":[69,90,60,90,60,121],"types":["でんき"]},{"n":837,"name":"タンドン","stats":[30,40,50,40,50,30],"types":["いわ"]},{"n":838,"name":"トロッゴン","stats":[80,60,90,60,70,50],"types":["いわ","ほのお"]},{"n":839,"name":"セキタンザン","stats":[110,80,120,80,90,30],"types":["いわ","ほのお"]},{"n":840,"name":"カジッチュ","stats":[40,40,80,40,40,20],"types":["くさ","ドラゴン"]},{"n":841,"name":"アップリュー","stats":[70,110,80,95,60,70],"types":["くさ","ドラゴン"]},{"n":842,"name":"タルップル","stats":[110,85,80,100,80,30],"types":["くさ","ドラゴン"]},{"n":843,"name":"スナヘビ","stats":[52,57,75,35,50,46],"types":["じめん"]},{"n":844,"name":"サダイジャ","stats":[72,107,125,65,70,71],"types":["じめん"]},{"n":845,"name":"ウッウ","stats":[70,85,55,85,95,85],"types":["ひこう","みず"]},{"n":846,"name":"サシカマス","stats":[41,63,40,40,30,66],"types":["みず"]},{"n":847,"name":"カマスジョー","stats":[61,123,60,60,50,136],"types":["みず"]},{"n":848,"name":"エレズン","stats":[40,38,35,54,35,40],"types":["でんき","どく"]},{"n":849,"name":"ストリンダー","stats":[75,98,70,114,70,75],"types":["でんき","どく"]},{"n":850,"name":"ヤクデ","stats":[50,65,45,50,50,45],"types":["ほのお","むし"]},{"n":851,"name":"マルヤクデ","stats":[100,115,65,90,90,65],"types":["ほのお","むし"]},{"n":852,"name":"タタッコ","stats":[50,68,60,50,50,32],"types":["かくとう"]},{"n":853,"name":"オトスパス","stats":[80,118,90,70,80,42],"types":["かくとう"]},{"n":854,"name":"ヤバチャ","stats":[40,45,45,74,54,50],"types":["ゴースト"]},{"n":855,"name":"ポットデス","stats":[60,65,65,134,114,70],"types":["ゴースト"]},{"n":856,"name":"ミブリム","stats":[42,30,45,56,53,39],"types":["エスパー"]},{"n":857,"name":"テブリム","stats":[57,40,65,86,73,49],"types":["エスパー"]},{"n":858,"name":"ブリムオン","stats":[57,90,95,136,103,29],"types":["エスパー","フェアリー"]},{"n":859,"name":"ベロバー","stats":[45,45,30,55,40,50],"types":["あく","フェアリー"]},{"n":860,"name":"ギモー","stats":[65,60,45,75,55,70],"types":["あく","フェアリー"]},{"n":861,"name":"オーロンゲ","stats":[95,120,65,95,75,60],"types":["あく","フェアリー"]},{"n":862,"name":"タチフサグマ","stats":[93,90,101,60,81,95],"types":["あく","ノーマル"]},{"n":863,"name":"ニャイキング","stats":[70,110,100,50,60,50],"types":["はがね"]},{"n":864,"name":"サニゴーン","stats":[60,95,50,145,130,30],"types":["ゴースト"]},{"n":865,"name":"ネギガナイト","stats":[62,135,95,68,82,65],"types":["かくとう"]},{"n":866,"name":"バリコオル","stats":[80,85,75,110,100,70],"types":["こおり","エスパー"]},{"n":867,"name":"デスバーン","stats":[58,95,145,50,105,30],"types":["じめん","ゴースト"]},{"n":868,"name":"マホミル","stats":[45,40,40,50,61,34],"types":["フェアリー"]},{"n":869,"name":"マホイップ","stats":[65,60,75,110,121,64],"types":["フェアリー"]},{"n":870,"name":"タイレーツ","stats":[65,100,100,70,60,75],"types":["かくとう"]},{"n":871,"name":"バチンウニ","stats":[48,101,95,91,85,15],"types":["でんき"]},{"n":872,"name":"ユキハミ","stats":[30,25,35,45,30,20],"types":["こおり","むし"]},{"n":873,"name":"モスノウ","stats":[70,65,60,125,90,65],"types":["こおり","むし"]},{"n":874,"name":"イシヘンジン","stats":[100,125,135,20,20,70],"types":["いわ"]},{"n":875,"name":"コオリッポ","stats":[75,80,110,65,90,50],"types":["こおり"]},{"n":876,"name":"イエッサン","stats":[60,65,55,105,95,95],"types":["エスパー","ノーマル"]},{"n":877,"name":"モルペコ","stats":[58,95,58,70,58,97],"types":["でんき","あく"]},{"n":878,"name":"ゾウドウ","stats":[72,80,49,40,49,40],"types":["はがね"]},{"n":879,"name":"ダイオウドウ","stats":[122,130,69,80,69,30],"types":["はがね"]},{"n":880,"name":"パッチラゴン","stats":[90,100,90,80,70,75],"types":["でんき","ドラゴン"]},{"n":881,"name":"パッチルドン","stats":[90,100,90,90,80,55],"types":["でんき","こおり"]},{"n":882,"name":"ウオノラゴン","stats":[90,90,100,70,80,75],"types":["みず","ドラゴン"]},{"n":883,"name":"ウオチルドン","stats":[90,90,100,80,90,55],"types":["みず","こおり"]},{"n":884,"name":"ジュラルドン","stats":[70,95,115,120,50,85],"types":["はがね","ドラゴン"]},{"n":885,"name":"ドラメシヤ","stats":[28,60,30,40,30,82],"types":["ドラゴン","ゴースト"]},{"n":886,"name":"ドロンチ","stats":[68,80,50,60,50,102],"types":["ドラゴン","ゴースト"]},{"n":887,"name":"ドラパルト","stats":[88,120,75,100,75,142],"types":["ドラゴン","ゴースト"]},{"n":888,"name":"ザシアン","stats":[92,130,115,80,115,138],"types":["フェアリー"]},{"n":889,"name":"ザマゼンタ","stats":[92,130,115,80,115,138],"types":["かくとう"]},{"n":890,"name":"ムゲンダイナ","stats":[140,85,95,145,95,130],"types":["どく","ドラゴン"]},{"n":891,"name":"ダクマ","stats":[60,90,60,53,50,72],"types":["かくとう"]},{"n":892,"name":"ウーラオス","stats":[100,130,100,63,60,97],"types":["かくとう","あく"]},{"n":893,"name":"ザルード","stats":[105,120,105,70,95,105],"types":["あく","くさ"]},{"n":894,"name":"レジエレキ","stats":[80,100,50,100,50,200],"types":["でんき"]},{"n":895,"name":"レジドラゴ","stats":[200,100,50,100,50,80],"types":["ドラゴン"]},{"n":896,"name":"ブリザポス","stats":[100,145,130,65,110,30],"types":["こおり"]},{"n":897,"name":"レイスポス","stats":[100,65,60,145,80,130],"types":["ゴースト"]},{"n":898,"name":"バドレックス","stats":[100,80,80,80,80,80],"types":["エスパー","くさ"]},{"n":899,"name":"アヤシシ","stats":[103,105,72,105,75,65],"types":["ノーマル","エスパー"]},{"n":900,"name":"バサギリ","stats":[70,135,95,45,70,85],"types":["むし","いわ"]},{"n":901,"name":"ガチグマ","stats":[130,140,105,45,80,50],"types":["じめん","ノーマル"]},{"n":902,"name":"イダイトウ","stats":[120,112,65,80,75,78],"types":["みず","ゴースト"]},{"n":903,"name":"オオニューラ","stats":[80,130,60,40,80,120],"types":["かくとう","どく"]},{"n":904,"name":"ハリーマン","stats":[85,115,95,65,65,85],"types":["あく","どく"]},{"n":905,"name":"ラブトロス","stats":[74,115,70,135,80,106],"types":["フェアリー","ひこう"]},{"n":906,"name":"ニャオハ","stats":[40,61,54,45,45,65],"types":["くさ"]},{"n":907,"name":"ニャローテ","stats":[61,80,63,60,63,83],"types":["くさ"]},{"n":908,"name":"マスカーニャ","stats":[76,110,70,81,70,123],"types":["くさ","あく"]},{"n":909,"name":"ホゲータ","stats":[67,45,59,63,40,36],"types":["ほのお"]},{"n":910,"name":"アチゲータ","stats":[81,55,78,90,58,49],"types":["ほのお"]},{"n":911,"name":"ラウドボーン","stats":[104,75,100,110,75,66],"types":["ほのお","ゴースト"]},{"n":912,"name":"クワッス","stats":[55,65,45,50,45,50],"types":["みず"]},{"n":913,"name":"ウェルカモ","stats":[70,85,65,65,60,65],"types":["みず"]},{"n":914,"name":"ウェーニバル","stats":[85,120,80,85,75,85],"types":["みず","かくとう"]},{"n":915,"name":"グルトン","stats":[54,45,40,35,45,35],"types":["ノーマル"]},{"n":916,"name":"パフュートン","stats":[110,100,75,59,80,65],"types":["ノーマル"]},{"n":917,"name":"タマンチュラ","stats":[35,41,45,29,40,20],"types":["むし"]},{"n":918,"name":"ワナイダー","stats":[60,79,92,52,86,35],"types":["むし"]},{"n":919,"name":"マメバッタ","stats":[33,46,40,21,25,45],"types":["むし"]},{"n":920,"name":"エクスレッグ","stats":[71,102,78,52,55,92],"types":["むし","あく"]},{"n":921,"name":"パモ","stats":[45,50,20,40,25,60],"types":["でんき"]},{"n":922,"name":"パモット","stats":[60,75,40,50,40,85],"types":["でんき","かくとう"]},{"n":923,"name":"パーモット","stats":[70,115,70,70,60,105],"types":["でんき","かくとう"]},{"n":924,"name":"ワッカネズミ","stats":[50,50,45,40,45,75],"types":["ノーマル"]},{"n":925,"name":"イッカネズミ","stats":[74,75,70,65,75,111],"types":["ノーマル"]},{"n":926,"name":"パピモッチ","stats":[37,55,70,30,55,65],"types":["フェアリー"]},{"n":927,"name":"バウッツェル","stats":[57,80,115,50,80,95],"types":["フェアリー"]},{"n":928,"name":"ミニーブ","stats":[41,35,45,58,51,30],"types":["くさ","ノーマル"]},{"n":929,"name":"オリーニョ","stats":[52,53,60,78,78,33],"types":["くさ","ノーマル"]},{"n":930,"name":"オリーヴァ","stats":[78,69,90,125,109,39],"types":["くさ","ノーマル"]},{"n":931,"name":"イキリンコ","stats":[82,96,51,45,51,92],"types":["ノーマル","ひこう"]},{"n":932,"name":"コジオ","stats":[55,55,75,35,35,25],"types":["いわ"]},{"n":933,"name":"ジオヅム","stats":[60,60,100,35,65,35],"types":["いわ"]},{"n":934,"name":"キョジオーン","stats":[100,100,130,45,90,35],"types":["いわ"]},{"n":935,"name":"カルボウ","stats":[40,50,40,50,40,35],"types":["ほのお"]},{"n":936,"name":"グレンアルマ","stats":[85,60,100,125,80,75],"types":["ほのお","エスパー"]},{"n":937,"name":"ソウブレイズ","stats":[75,125,80,60,100,85],"types":["ほのお","ゴースト"]},{"n":938,"name":"ズピカ","stats":[61,31,41,59,35,45],"types":["でんき"]},{"n":939,"name":"ハラバリー","stats":[109,64,91,103,83,45],"types":["でんき"]},{"n":940,"name":"カイデン","stats":[40,40,35,55,40,70],"types":["でんき","ひこう"]},{"n":941,"name":"タイカイデン","stats":[70,70,60,105,60,125],"types":["でんき","ひこう"]},{"n":942,"name":"オラチフ","stats":[60,78,60,40,51,51],"types":["あく"]},{"n":943,"name":"マフィティフ","stats":[80,120,90,60,70,85],"types":["あく"]},{"n":944,"name":"シルシュルー","stats":[40,65,35,40,35,75],"types":["どく","ノーマル"]},{"n":945,"name":"タギングル","stats":[63,95,65,80,72,110],"types":["どく","ノーマル"]},{"n":946,"name":"アノクサ","stats":[40,65,30,45,35,60],"types":["くさ","ゴースト"]},{"n":947,"name":"アノホラグサ","stats":[55,115,70,80,70,90],"types":["くさ","ゴースト"]},{"n":948,"name":"ノノクラゲ","stats":[40,40,35,50,100,70],"types":["じめん","くさ"]},{"n":949,"name":"リククラゲ","stats":[80,70,65,80,120,100],"types":["じめん","くさ"]},{"n":950,"name":"ガケガニ","stats":[70,100,115,35,55,75],"types":["いわ"]},{"n":951,"name":"カプサイジ","stats":[50,62,40,62,40,50],"types":["くさ"]},{"n":952,"name":"スコヴィラン","stats":[65,108,65,108,65,75],"types":["くさ","ほのお"]},{"n":953,"name":"シガロコ","stats":[41,50,60,31,58,30],"types":["むし"]},{"n":954,"name":"ベラカス","stats":[75,50,85,115,100,45],"types":["むし","エスパー"]},{"n":955,"name":"ヒラヒナ","stats":[30,35,30,55,30,75],"types":["エスパー"]},{"n":956,"name":"クエスパトラ","stats":[95,60,60,101,60,105],"types":["エスパー"]},{"n":957,"name":"カヌチャン","stats":[50,45,45,35,64,58],"types":["フェアリー","はがね"]},{"n":958,"name":"ナカヌチャン","stats":[65,55,55,45,82,78],"types":["フェアリー","はがね"]},{"n":959,"name":"デカヌチャン","stats":[85,75,77,70,105,94],"types":["フェアリー","はがね"]},{"n":960,"name":"ウミディグダ","stats":[10,55,25,35,25,95],"types":["みず"]},{"n":961,"name":"ウミトリオ","stats":[35,100,50,50,70,120],"types":["みず"]},{"n":962,"name":"オトシドリ","stats":[70,103,85,60,85,82],"types":["ひこう","あく"]},{"n":963,"name":"ナミイルカ","stats":[70,45,40,45,40,75],"types":["みず"]},{"n":964,"name":"イルカマン","stats":[100,70,72,53,62,100],"types":["みず"]},{"n":965,"name":"ブロロン","stats":[45,70,63,30,45,47],"types":["はがね","どく"]},{"n":966,"name":"ブロロローム","stats":[80,119,90,54,67,90],"types":["はがね","どく"]},{"n":967,"name":"モトトカゲ","stats":[70,95,65,85,65,121],"types":["ドラゴン","ノーマル"]},{"n":968,"name":"ミミズズ","stats":[70,85,145,60,55,65],"types":["はがね"]},{"n":969,"name":"キラーメ","stats":[48,35,42,105,60,60],"types":["いわ","どく"]},{"n":970,"name":"キラフロル","stats":[83,55,90,130,81,86],"types":["いわ","どく"]},{"n":971,"name":"ボチ","stats":[50,61,60,30,55,34],"types":["ゴースト"]},{"n":972,"name":"ハカドッグ","stats":[72,101,100,50,97,68],"types":["ゴースト"]},{"n":973,"name":"カラミンゴ","stats":[82,115,74,75,64,90],"types":["ひこう","かくとう"]},{"n":974,"name":"アルクジラ","stats":[108,68,45,30,40,43],"types":["こおり"]},{"n":975,"name":"ハルクジラ","stats":[170,113,65,45,55,73],"types":["こおり"]},{"n":976,"name":"ミガルーサ","stats":[90,102,73,78,65,70],"types":["みず","エスパー"]},{"n":977,"name":"ヘイラッシャ","stats":[150,100,115,65,65,35],"types":["みず"]},{"n":978,"name":"シャリタツ","stats":[68,50,60,120,95,82],"types":["ドラゴン","みず"]},{"n":979,"name":"コノヨザル","stats":[110,115,80,50,90,90],"types":["かくとう","ゴースト"]},{"n":980,"name":"ドオー","stats":[130,75,60,45,100,20],"types":["どく","じめん"]},{"n":981,"name":"リキキリン","stats":[120,90,70,110,70,60],"types":["ノーマル","エスパー"]},{"n":982,"name":"ノココッチ","stats":[125,100,80,85,75,55],"types":["ノーマル"]},{"n":983,"name":"ドドゲザン","stats":[100,135,120,60,85,50],"types":["あく","はがね"]},{"n":984,"name":"イダイナキバ","stats":[115,131,131,53,53,87],"types":["じめん","かくとう"]},{"n":985,"name":"サケブシッポ","stats":[115,65,99,65,115,111],"types":["フェアリー","エスパー"]},{"n":986,"name":"アラブルタケ","stats":[111,127,99,79,99,55],"types":["くさ","あく"]},{"n":987,"name":"ハバタクカミ","stats":[55,55,55,135,135,135],"types":["ゴースト","フェアリー"]},{"n":988,"name":"チヲハウハネ","stats":[85,135,79,85,105,81],"types":["むし","かくとう"]},{"n":989,"name":"スナノケガワ","stats":[85,81,97,121,85,101],"types":["でんき","じめん"]},{"n":990,"name":"テツノワダチ","stats":[90,112,120,72,70,106],"types":["じめん","はがね"]},{"n":991,"name":"テツノツツミ","stats":[56,80,114,124,60,136],"types":["こおり","みず"]},{"n":992,"name":"テツノカイナ","stats":[154,140,108,50,68,50],"types":["かくとう","でんき"]},{"n":993,"name":"テツノコウベ","stats":[94,80,86,122,80,108],"types":["あく","ひこう"]},{"n":994,"name":"テツノドクガ","stats":[80,70,60,140,110,110],"types":["ほのお","どく"]},{"n":995,"name":"テツノイバラ","stats":[100,134,110,70,84,72],"types":["いわ","でんき"]},{"n":996,"name":"セビエ","stats":[65,75,45,35,45,55],"types":["ドラゴン","こおり"]},{"n":997,"name":"セゴール","stats":[90,95,66,45,65,62],"types":["ドラゴン","こおり"]},{"n":998,"name":"セグレイブ","stats":[115,145,92,75,86,87],"types":["ドラゴン","こおり"]},{"n":999,"name":"コレクレー","stats":[45,30,70,75,70,10],"types":["ゴースト"]},{"n":1000,"name":"サーフゴー","stats":[87,60,95,133,91,84],"types":["はがね","ゴースト"]},{"n":1001,"name":"チオンジェン","stats":[85,85,100,95,135,70],"types":["あく","くさ"]},{"n":1002,"name":"パオジアン","stats":[80,120,80,90,65,135],"types":["あく","こおり"]},{"n":1003,"name":"ディンルー","stats":[155,110,125,55,80,45],"types":["あく","じめん"]},{"n":1004,"name":"イーユイ","stats":[55,80,80,135,120,100],"types":["あく","ほのお"]},{"n":1005,"name":"トドロクツキ","stats":[105,139,71,55,101,119],"types":["ドラゴン","あく"]},{"n":1006,"name":"テツノブジン","stats":[74,130,90,120,60,116],"types":["フェアリー","かくとう"]},{"n":1007,"name":"コライドン","stats":[100,135,115,85,100,135],"types":["かくとう","ドラゴン"]},{"n":1008,"name":"ミライドン","stats":[100,85,100,135,115,135],"types":["でんき","ドラゴン"]},{"n":1009,"name":"ウネルミナモ","stats":[99,83,91,125,83,109],"types":["みず","ドラゴン"]},{"n":1010,"name":"テツノイサハ","stats":[90,130,88,70,108,104],"types":["くさ","エスパー"]},{"n":1011,"name":"カミッチュ","stats":[80,80,110,95,80,40],"types":["くさ","ドラゴン"]},{"n":1012,"name":"チャデス","stats":[40,45,45,74,54,50],"types":["くさ","ゴースト"]},{"n":1013,"name":"ヤバソチャ","stats":[71,60,106,121,80,70],"types":["くさ","ゴースト"]},{"n":1014,"name":"イイネイヌ","stats":[88,128,115,58,86,80],"types":["どく","かくとう"]},{"n":1015,"name":"マシマシラ","stats":[88,75,66,130,90,106],"types":["どく","エスパー"]},{"n":1016,"name":"キチキギス","stats":[88,91,82,70,125,99],"types":["どく","フェアリー"]},{"n":1017,"name":"オーガポン","stats":[80,120,84,60,96,110],"types":["くさ"]},{"n":1018,"name":"ブリジュラス","stats":[90,105,130,125,65,85],"types":["はがね","ドラゴン"]},{"n":1019,"name":"カミツオロチ","stats":[106,80,110,120,80,44],"types":["くさ","ドラゴン"]},{"n":1020,"name":"ウガツホムラ","stats":[105,115,121,65,93,91],"types":["ほのお","ドラゴン"]},{"n":1021,"name":"タケルライコ","stats":[125,73,91,137,89,75],"types":["でんき","ドラゴン"]},{"n":1022,"name":"テツノイワオ","stats":[90,120,80,68,108,124],"types":["いわ","エスパー"]},{"n":1023,"name":"テツノカシラ","stats":[90,72,100,122,108,98],"types":["はがね","エスパー"]},{"n":1024,"name":"テラパゴス","stats":[90,65,85,65,85,60],"types":["ノーマル"]},{"n":1025,"name":"モモワロウ","stats":[88,88,160,88,88,88],"types":["どく","ゴースト"]}];
+var STATS = [
+{key:'hp', label:'HP'},
+{key:'atk', label:'攻撃'},
+{key:'def', label:'防御'},
+{key:'spa', label:'特攻'},
+{key:'spd', label:'特防'},
+{key:'spe', label:'素早さ'}
+];
+var TYPE_COLORS = {
+'ノーマル':'#A8A77A','ほのお':'#EE8130','みず':'#6390F0','でんき':'#E8B400','くさ':'#7AC74C',
+'こおり':'#7EC8C4','かくとう':'#C22E28','どく':'#A33EA1','じめん':'#C9A44E','ひこう':'#A98FF3',
+'エスパー':'#F95587','むし':'#A6B91A','いわ':'#B6A136','ゴースト':'#735797','ドラゴン':'#6F35FC',
+'あく':'#705746','はがね':'#8E9BB5','フェアリー':'#D685AD'
+};
+var state = { idx:0, results:[null,null,null,null,null,null], spinning:false, landed:false, current:1, rerolls:2, timer:null, sound:true, finished:false};
+var $ = function(id){ return document.getElementById(id);};
+var dexNum=$('dexNum'), dexName=$('dexName'), mainBtn=$('mainBtn'), nextBtn=$('nextBtn'), revealCard=$('revealCard'), stageEl=$('stage');
+
+/* ================= sound engine (layered WebAudio) ================= */
+var AC=null, master=null, wetBus=null;
+function ac(){
+if(!AC){
+try{
+AC=new (window.AudioContext||window.webkitAudioContext)();
+master=AC.createGain(); master.gain.value=0.9; master.connect(AC.destination);
+/* generated impulse reverb for a sense of space */
+var conv=AC.createConvolver();
+var len=Math.floor(AC.sampleRate*1.6), buf=AC.createBuffer(2,len,AC.sampleRate);
+for(var ch=0; ch<2; ch++){ var d=buf.getChannelData(ch);
+for(var i=0;i<len;i++){ d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}}
+conv.buffer=buf;
+wetBus=AC.createGain(); wetBus.gain.value=1;
+var wetLvl=AC.createGain(); wetLvl.gain.value=0.33;
+wetBus.connect(conv); conv.connect(wetLvl); wetLvl.connect(master);
+}catch(e){}
+}
+if(AC&&AC.state==='suspended') AC.resume();
+return AC;
+}
+/* one shaped tone: smooth attack, exponential decay, optional pitch glide */
+function tone(o){
+if(!state.sound) return; var ctx=ac(); if(!ctx) return;
+var t=ctx.currentTime+(o.when||0);
+var osc=ctx.createOscillator(), g=ctx.createGain();
+osc.type=o.type||'sine';
+osc.frequency.setValueAtTime(o.f,t);
+if(o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(o.f2,1), t+(o.glide||o.dur));
+var peak=o.vol||0.1, atk=o.atk||0.006;
+g.gain.setValueAtTime(0.0001,t);
+g.gain.exponentialRampToValueAtTime(peak,t+atk);
+g.gain.exponentialRampToValueAtTime(0.0001,t+o.dur);
+osc.connect(g); g.connect(master);
+if(o.wet&&wetBus){ var w=ctx.createGain(); w.gain.value=o.wet; g.connect(w); w.connect(wetBus);}
+osc.start(t); osc.stop(t+o.dur+0.05);
+}
+/* filtered noise burst: clicks, whooshes, impacts */
+function noise(o){
+if(!state.sound) return; var ctx=ac(); if(!ctx) return;
+var t=ctx.currentTime+(o.when||0);
+var dur=o.dur||0.1, len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+var buf=ctx.createBuffer(1,len,ctx.sampleRate), d=buf.getChannelData(0);
+for(var i=0;i<len;i++) d[i]=Math.random()*2-1;
+var src=ctx.createBufferSource(); src.buffer=buf;
+var fl=ctx.createBiquadFilter(); fl.type=o.ftype||'bandpass';
+fl.frequency.setValueAtTime(o.f||1000,t);
+if(o.f2) fl.frequency.exponentialRampToValueAtTime(o.f2,t+dur);
+fl.Q.value=o.q||1;
+var g=ctx.createGain();
+g.gain.setValueAtTime(0.0001,t);
+g.gain.exponentialRampToValueAtTime(o.vol||0.1,t+(o.atk||0.004));
+g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+src.connect(fl); fl.connect(g); g.connect(master);
+if(o.wet&&wetBus){ var w=ctx.createGain(); w.gain.value=o.wet; g.connect(w); w.connect(wetBus);}
+src.start(t); src.stop(t+dur+0.05);
+}
+function tickSnd(step){ /* step 0..1: pitch/brightness climbs as the wheel slows */
+var k=step||0;
+noise({dur:0.028, f:1500+k*2600, q:7, vol:0.10+k*0.05});
+tone({f:1900+k*1500, dur:0.03, type:'sine', vol:0.018+k*0.02});
+}
+function pressSnd(){ noise({dur:0.05, f:900, q:1.2, vol:0.16}); tone({f:220, f2:140, dur:0.09, type:'sine', vol:0.14});}
+function spinStartSnd(){ noise({dur:0.5, f:300, f2:2600, q:1.4, vol:0.10, atk:0.12}); tone({f:180, f2:520, dur:0.45, type:'triangle', vol:0.05, wet:0.4});}
+function landSnd(){
+tone({f:150, f2:42, dur:0.42, type:'sine', vol:0.5}); /* deep thump */
+noise({dur:0.16, ftype:'lowpass', f:900, vol:0.28}); /* body impact */
+tone({f:1244, dur:0.5, type:'sine', vol:0.10, when:0.03, wet:0.8}); /* metallic ring */
+tone({f:1866, dur:0.34, type:'sine', vol:0.05, when:0.03, wet:0.8});
+}
+function boomSnd(){
+tone({f:120, f2:34, dur:0.8, type:'sine', vol:0.55}); /* sub boom */
+noise({dur:0.55, ftype:'lowpass', f:3200, f2:300, vol:0.16, atk:0.01, wet:0.4}); /* air burst */
+[523.25,659.25,783.99,1046.5].forEach(function(f,i){ /* rising shimmer */
+tone({f:f, dur:0.65, type:'triangle', vol:0.085, when:0.06+i*0.075, wet:0.7});
+tone({f:f*2, dur:0.4, type:'sine', vol:0.028, when:0.06+i*0.075, wet:0.7});
+});
+tone({f:1567.98, dur:0.9, type:'sine', vol:0.05, when:0.4, wet:0.9}); /* sparkle tail */
+tone({f:2093, dur:0.7, type:'sine', vol:0.032, when:0.52, wet:0.9});
+}
+function fanfareSnd(){
+var seq=[523.25,659.25,783.99,1046.5,783.99,1046.5,1318.5];
+seq.forEach(function(f,i){
+tone({f:f, dur:0.55, type:'triangle', vol:0.11, when:i*0.125, wet:0.55});
+tone({f:f/2, dur:0.55, type:'sine', vol:0.07, when:i*0.125, wet:0.4});
+tone({f:f*2, dur:0.3, type:'sine', vol:0.02, when:i*0.125, wet:0.6});
+});
+[261.63,329.63,392].forEach(function(f){ tone({f:f, dur:1.5, type:'triangle', vol:0.05, when:0.9, wet:0.6});}); /* final chord pad */
+noise({dur:0.7, f:6000, q:0.7, vol:0.02, when:0.9, wet:0.8});
+}
+
+/* ================= confetti ================= */
+var cvs=$('confetti'), cx2=cvs.getContext('2d'), parts=[];
+function sizeCanvas(){ cvs.width=innerWidth; cvs.height=innerHeight;}
+addEventListener('resize',sizeCanvas); sizeCanvas();
+function confetti(n,cx0,cy0,spread){
+var colors=['#e8b62a','#ffd34d','#d92b1c','#2f6fd0','#3aa655','#fff3d6'];
+for(var i=0;i<n;i++){
+parts.push({ x:cx0!==undefined?cx0:innerWidth/2, y:cy0!==undefined?cy0:innerHeight*0.35,
+vx:(Math.random()-0.5)*(spread||11), vy:-Math.random()*11-3,
+s:4.5+Math.random()*6, c:colors[i%colors.length], r:Math.random()*Math.PI,
+vr:(Math.random()-0.5)*0.3, ph:Math.random()*Math.PI*2, life:1, circ:Math.random()<0.3});
+}
+requestAnimationFrame(confettiLoop);
+}
+function confettiLoop(){
+cx2.clearRect(0,0,cvs.width,cvs.height);
+parts=parts.filter(function(p){return p.life>0;});
+parts.forEach(function(p){
+p.x+=p.vx; p.y+=p.vy; p.vy+=0.26; p.vx*=0.99; p.r+=p.vr; p.ph+=0.18; p.life-=0.0075;
+cx2.save(); cx2.translate(p.x,p.y); cx2.rotate(p.r);
+cx2.globalAlpha=Math.max(p.life,0); cx2.fillStyle=p.c;
+if(p.circ){ cx2.beginPath(); cx2.arc(0,0,p.s/2.4,0,Math.PI*2); cx2.fill();}
+else { cx2.scale(1,Math.abs(Math.sin(p.ph))*0.85+0.15); cx2.fillRect(-p.s/2,-p.s/3,p.s,p.s*0.66);}
+cx2.restore();
+});
+if(parts.length) requestAnimationFrame(confettiLoop); else cx2.clearRect(0,0,cvs.width,cvs.height);
+}
+function burstFX(){
+var b=$('burst'); b.innerHTML='';
+var colors=['#ffd34d','#ffffff','#ff7a3c','#6cb6ff'];
+for(var i=0;i<26;i++){
+var s=document.createElement('i'); var ang=(i/26)*Math.PI*2+Math.random()*0.3; var dist=100+Math.random()*150;
+s.style.background=colors[i%colors.length];
+s.style.boxShadow='0 0 8px '+colors[i%colors.length];
+s.style.transition='transform.75s cubic-bezier(.1,.8,.3,1), opacity.75s';
+s.style.transform='translate(0,0) rotate(0deg)'; s.style.opacity='1';
+b.appendChild(s);
+(function(el,a,d){ requestAnimationFrame(function(){ requestAnimationFrame(function(){
+el.style.transform='translate('+Math.cos(a)*d+'px,'+Math.sin(a)*d+'px) rotate('+(Math.random()*360)+'deg)'; el.style.opacity='0';
+});});})(s,ang,dist);
+}
+setTimeout(function(){ b.innerHTML='';},850);
+}
+
+/* ================= helpers ================= */
+function countUp(el,to,dur,suffix){
+var start=performance.now();
+function step(now){
+var k=Math.min((now-start)/(dur||700),1); var e=1-Math.pow(1-k,3);
+el.textContent=Math.round(to*e)+(suffix||'');
+if(k<1) requestAnimationFrame(step);
+}
+requestAnimationFrame(step);
+}
+function setMain(label,sub,mode){
+$('mainLabel').textContent=label; $('mainSub').textContent=sub;
+mainBtn.classList.toggle('start', mode==='start');
+}
+
+/* ================= UI build ================= */
+function buildProgress(){
+var p=$('progress'); p.innerHTML='';
+STATS.forEach(function(s,i){
+var d=document.createElement('div');
+d.className='pstep'+(i===state.idx&&!state.finished?' active':'')+(state.results[i]?' done':'');
+d.innerHTML='<span class="dot">'+(state.results[i]?'✓':'')+'</span><span class="plabel">'+s.label+'</span><span class="pval">'+(state.results[i]?state.results[i].value:'')+'</span>';
+p.appendChild(d);
+});
+}
+function barClass(v){ return v>=130?'bar mega':(v>=110?'bar hot':(v>=80?'bar mid':'bar'));}
+function buildRows(){
+var tb=$('statRows'); tb.innerHTML='';
+STATS.forEach(function(s,i){
+var r=state.results[i];
+var tr=document.createElement('tr');
+tr.innerHTML='<th>'+s.label+'</th>'+
+'<td class="val">'+(r?r.value:'―')+'</td>'+
+'<td style="min-width:90px;"><div class="'+(r?barClass(r.value):'bar')+'"><i style="width:'+(r?Math.min(r.value/180*100,100):0)+'%"></i></div></td>'+
+'<td class="from">'+(r?('<span class="fname">No.'+r.dex+' '+r.name+'</span> の'+s.label+'を引き継ぎ'):'まだ決まっていません')+'</td>';
+var td=document.createElement('td'); td.className='reroll';
+var btn=document.createElement('button'); btn.type='button'; btn.textContent='↻ 引き直し'; btn.disabled=!(r&&state.rerolls>0);
+btn.addEventListener('click',function(){ reroll(i);});
+td.appendChild(btn); tr.appendChild(td); tb.appendChild(tr);
+});
+}
+function refresh(){
+buildProgress(); buildRows();
+$('nowStat').textContent = state.finished? '完成': STATS[state.idx].label;
+nextBtn.disabled =!(state.landed &&!state.finished);
+nextBtn.textContent = state.idx===5? '結果を見る →': 'つぎの種族値へ →';
+}
+
+/* ================= roulette ================= */
+function randomDex(){ return 1+Math.floor(Math.random()*1025);}
+function showDex(){
+var p=POKE[state.current-1];
+dexNum.textContent=state.current;
+dexName.innerHTML='<span class="no">No.'+p.n+'</span>'+p.name;
+}
+function startSpin(){
+if(state.spinning||state.finished) return;
+state.spinning=true; state.landed=false;
+revealCard.className='reveal-card'; revealCard.style.opacity=0;
+dexNum.classList.remove('landed');
+dexNum.style.setProperty('--blur','2.2px');
+dexName.textContent='ルーレット回転中… 狙いを定めてストップ！';
+setMain('ストップ','STOP','stop'); mainBtn.disabled=false;
+nextBtn.disabled=true;
+spinStartSnd();
+clearInterval(state.timer);
+state.timer=setInterval(function(){ state.current=randomDex(); showDex(); tickSnd(0);},34);
+}
+function stopSpin(){
+if(!state.spinning) return;
+state.spinning=false;
+clearInterval(state.timer);
+var delay=46, total=0;
+function slow(){
+state.current=randomDex(); showDex();
+var k=Math.min(delay/430,1);
+tickSnd(k);
+dexNum.style.setProperty('--blur',(2.2*(1-k)).toFixed(2)+'px');
+total+=delay; delay*=1.17;
+if(delay<430){ setTimeout(slow,delay);}
+else { dexNum.style.setProperty('--blur','0px'); land();}
+}
+setTimeout(slow,delay);
+}
+function land(){
+var p=POKE[state.current-1];
+var i=state.idx;
+dexNum.textContent=p.n;
+dexNum.classList.add('landed');
+dexName.innerHTML='<span class="no">No.'+p.n+'</span>'+p.name+' でストップ！';
+landSnd();
+stageEl.classList.remove('shake'); void stageEl.offsetWidth; stageEl.classList.add('shake');
+state.results[i]={ dex:p.n, name:p.name, value:p.stats[i], types:p.types};
+mainBtn.disabled=true; setMain('決定','LOCKED','stop');
+setTimeout(function(){ reveal(p,i);},720);
+refresh();
+}
+function reveal(p,i){
+var s=STATS[i];
+var fl=$('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+boomSnd(); burstFX();
+var r=state.results[i];
+$('revealImg').src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/'+p.n+'.png';
+$('revealImg').alt=p.name+'の公式アートワーク';
+$('revealImg').onerror=function(){ this.onerror=null; this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+p.n+'.png';};
+$('revealNo').textContent='No.'+p.n;
+$('revealName').textContent=p.name;
+var tc=$('revealTypes'); tc.innerHTML='';
+p.types.forEach(function(t){ var c=document.createElement('span'); c.className='chip'; c.style.background=TYPE_COLORS[t]||'#888'; c.textContent=t; tc.appendChild(c);});
+$('inheritText').innerHTML=s.label+'種族値は <span class="big" id="inheritNum">0</span> ！';
+countUp($('inheritNum'), r.value, 800);
+var judge = r.value>=130?'規格外の数値です！':(r.value>=110?'伝説級の強さです！':(r.value>=90?'かなり優秀です！':(r.value>=70?'平均以上で頼れます。':(r.value>=50?'平均的です。':'かなり低め…個性として光ります。'))));
+$('inheritNote').textContent=p.name+'の'+s.label+'（'+r.value+'）を引き継ぎました。'+judge;
+revealCard.className='reveal-card boom';
+var rect=revealCard.getBoundingClientRect();
+confetti(70, rect.left+rect.width/2, rect.top+70, 12);
+state.landed=true;
+refresh();
+}
+function next(){
+if(!state.landed) return;
+if(state.idx===5){ finish(); return;}
+state.idx++; state.landed=false;
+revealCard.className='reveal-card'; revealCard.style.opacity=0;
+dexNum.textContent='???'; dexNum.classList.remove('landed');
+dexName.textContent=STATS[state.idx].label+'の番です。スタートを押そう';
+setMain('スタート','START','start'); mainBtn.disabled=false;
+refresh();
+}
+function reroll(i){
+if(state.rerolls<=0||state.spinning) return;
+state.rerolls--;
+state.idx=i; state.finished=false;
+$('resultPanel').classList.remove('show');
+state.results[i]=null; state.landed=false;
+revealCard.className='reveal-card'; revealCard.style.opacity=0;
+dexNum.textContent='???'; dexNum.classList.remove('landed');
+setMain('スタート','START','start'); mainBtn.disabled=false;
+toast('引き直し残り '+state.rerolls+' 回：'+STATS[i].label+'を回し直します');
+refresh();
+}
+function resetAll(){
+clearInterval(state.timer);
+var snd=state.sound;
+state={ idx:0, results:[null,null,null,null,null,null], spinning:false, landed:false, current:1, rerolls:2, timer:null, sound:snd, finished:false};
+revealCard.className='reveal-card'; revealCard.style.opacity=0;
+dexNum.textContent='???'; dexNum.classList.remove('landed');
+dexNum.style.setProperty('--blur','0px');
+dexName.textContent='スタートを押してルーレットを回そう';
+setMain('スタート','START','start'); mainBtn.disabled=false;
+$('resultPanel').classList.remove('show');
+refresh();
+}
+
+/* ================= result ================= */
+function rankOf(total){
+if(total>=680) return {r:'S+', g:'linear-gradient(160deg,#b06ae0,#7b2dba 55%,#4c1577)', note:'合計'+total+'。禁止級・伝説のポケモンすら上回る領域です。'};
+if(total>=600) return {r:'S', g:'linear-gradient(160deg,#ff6a4d,#d92b1c 55%,#8f1508)', note:'合計'+total+'。伝説のポケモン級の合計種族値です。'};
+if(total>=540) return {r:'A', g:'linear-gradient(160deg,#ffb03a,#e67e22 55%,#9c4f0d)', note:'合計'+total+'。600族に迫る、環境トップクラスの素質です。'};
+if(total>=480) return {r:'B', g:'linear-gradient(160deg,#4d94e8,#2569c9 55%,#14457f)', note:'合計'+total+'。最終進化系として十分に戦えるラインです。'};
+if(total>=420) return {r:'C', g:'linear-gradient(160deg,#4cc273,#2e9e5b 55%,#1a6338)', note:'合計'+total+'。平均的な最終進化系クラス。配分の活かし方が鍵です。'};
+if(total>=340) return {r:'D', g:'linear-gradient(160deg,#93a3b5,#7f8c9b 55%,#4d5866)', note:'合計'+total+'。進化前クラスですが、尖った配分なら一芸で輝けます。'};
+return {r:'E', g:'linear-gradient(160deg,#b3bcc4,#95a5a6 55%,#5f6d6e)', note:'合計'+total+'。数値は控えめ。愛と工夫で戦うロマン枠です。'};
+}
+function roleOf(v){
+var hp=v[0],atk=v[1],def=v[2],spa=v[3],spd=v[4],spe=v[5];
+var spec = spa>=atk+15;
+var mainPhys = !spec;
+var A = mainPhys?atk:spa, aLbl = mainPhys?'攻撃':'特攻', aEv = mainPhys?'攻撃252':'特攻252';
+var sub = mainPhys?spa:atk;
+var maxSpe = Math.floor((spe+52)*1.1), scarfSpe = Math.floor(maxSpe*1.5);
+var bulkP = hp*def, bulkS = hp*spd;
+function bulkLbl(b){ return b>=11000?'かなり硬い':(b>=8000?'標準以上':(b>=5500?'やや薄い':'紙耐久')); }
+var marks=[[130,200],[120,189],[110,178],[100,167],[90,156]];
+var beat=null;
+for(var i=0;i<marks.length;i++){ if(maxSpe>marks[i][1]){ beat=marks[i]; break; } }
+var speTxt = beat? ('最速（性格補正＋努力値252）で実数値'+maxSpe+'、最速'+beat[0]+'族（'+beat[1]+'）まで抜けます。')
+  : ('最速でも実数値'+maxSpe+'と速い相手には先手を取れないので、素早さで殴り合うプランは不利です。');
+var gapTxt = (A-sub>=30)? ('使わない方の'+(mainPhys?'特攻':'攻撃')+sub+'ははっきり捨ててください。両刀にするとタイプ一致技の火力が中途半端になり、確定数がずれるのが一番もったいないです。') : ('両方の攻撃が近めなので、相手の受け先に合わせて物理・特殊を選ぶ余地はあります。ただし努力値はどちらか片方に寄せるのが基本です。');
+var planHead = '軸は'+aLbl+A+'。'+speTxt+'耐久指数は物理 '+bulkP+'（'+bulkLbl(bulkP)+'）／特殊 '+bulkS+'（'+bulkLbl(bulkS)+'）。'+gapTxt;
+var setup = mainPhys?'つるぎのまい／りゅうのまい':'わるだくみ／めいそう';
+var lock = mainPhys?'こだわりハチマキ':'こだわりメガネ';
+var natureAS = mainPhys?'ようき（攻撃ではなく素早さ↑）ではなく攻撃を伸ばすなら いじっぱり、最速を取るなら ようき':'おくびょう（特攻ではなく素早さ↑）ではなく火力を伸ばすなら ひかえめ、最速を取るなら おくびょう';
+
+if(spe<=55 && A>=105){
+  return { role:'トリックルームエース',
+    plan: planHead+' 素早さが低いのは欠点ではなく、トリックルーム下では最速クラスとして動けます。個体値は素早さ0厳選が前提です。',
+    builds:[
+      {name:'トリル下フルアタ型', line:'性格：'+(mainPhys?'ゆうかん（攻撃↑・素早さ↓）':'れいせい（特攻↑・素早さ↓）')+'／努力値：HP252・'+aEv+'・防御4／持ち物：いのちのたま（確定数をずらさないなら'+lock+'）／技：タイプ一致2本＋苦手な受けを崩す補完技＋先制技があれば優先して採用'},
+      {name:'チョッキ重戦車型', line:'性格：'+(mainPhys?'いじっぱり':'ひかえめ')+'／努力値：HP252・'+aEv+'・特防4／持ち物：とつげきチョッキ／技：一致技2本＋補完技2本。特殊受けもある程度こなしながら殴る、サイクル寄りの型'}
+    ],
+    caution:'トリルを貼れる相方が必須で、トリルが切れるターンの管理が勝敗を分けます。相手のトリル対策（まもる連打での枯らし、同じく遅いアタッカー）に当たると苦しいので、トリルなしでも最低限殴れる技構成に。' };
+}
+if(spe>=100 && A>=105){
+  return { role:(mainPhys?'高速物理アタッカー':'高速特殊アタッカー'),
+    plan: planHead+' 火力と素早さが両立した、対面から全抜きを狙えるエース枠です。',
+    builds:[
+      {name:'ASぶっぱ・タスキ／珠型', line:'性格：'+natureAS+'／努力値：'+aEv+'・素早さ252・HP4／持ち物：きあいのタスキ（対面性能重視） or いのちのたま（火力重視）／技：タイプ一致2本＋補完技＋'+setup.split('／')[0]+'などの積み技か先制技'},
+      {name:'こだわりスカーフ型', line:'性格：'+(mainPhys?'ようき':'おくびょう')+'／努力値：'+aEv+'・素早さ252・HP4／持ち物：こだわりスカーフ（最速スカーフ実数値'+scarfSpe+'。抜き性能が段違いになる）／技：一致技2本＋補完技＋とんぼがえり／ボルトチェンジがあれば奇襲と交代を両立'}
+    ],
+    caution:'耐久に努力値を回していないので、不一致弱点や先制技で簡単に落ちます。出すタイミングは相手のタスキ・スカーフ持ちを処理してから。積みリレーする場合はステルスロックでタスキを潰されないよう、除去役とセットで選出を。' };
+}
+if(A>=110 && hp>=80 && (def>=75||spd>=75)){
+  return { role:'重戦車アタッカー（数値受け兼エース）',
+    plan: planHead+' 耐えながら殴り返せるので、サイクル戦の軸になれます。',
+    builds:[
+      {name:'HA／HCチョッキ型', line:'性格：'+(mainPhys?'いじっぱり':'ひかえめ')+'／努力値：HP252・'+aEv+'・'+(def<spd?'防御4':'特防4')+'／持ち物：とつげきチョッキ／技：一致技2本＋補完技＋先制技。受け出しからそのまま打点になるのが強み'},
+      {name:'たべのこし積み型', line:'性格：'+(mainPhys?'いじっぱり':'ひかえめ')+'／努力値：HP252・'+aEv+'・特防4（物理寄りに受けるなら防御振り替え）／持ち物：たべのこし／技：一致技＋'+(mainPhys?'ビルドアップ':'めいそう')+'＋みがわり or 回復技。居座って積み切ればそのまま全抜き'}
+    ],
+    caution:'素早さが中速帯だと上から高火力で押し切られる場面が出ます。状態異常（やけどで攻撃半減、どくで居座り不可）が天敵なので、相方に状態異常ケアか、身代わりで防ぐ動きを用意。' };
+}
+if(A<95 && hp>=85 && (def>=95||spd>=95)){
+  var wallPhys = def>=spd;
+  return { role:(wallPhys?'物理受け':'特殊受け')+'・クッション',
+    plan: planHead+' 火力で崩すポケモンではありません。相手のエースを受け止めて後続に繋ぐのが仕事です。',
+    builds:[
+      {name:(wallPhys?'HB特化型':'HD特化型'), line:'性格：'+(wallPhys?'わんぱく（防御↑）':'しんちょう（特防↑）')+'／努力値：HP252・'+(wallPhys?'防御252':'特防252')+'・'+(wallPhys?'特防4':'防御4')+'／持ち物：'+(wallPhys?'ゴツゴツメット（接触技へのカウンター）':'たべのこし')+'／技：回復技＋ステルスロック or 状態異常技（おにび／どくどく／でんじは）＋イカサマや一致技で最低限の削り'},
+      {name:'両受け寄せ型', line:'性格：'+(wallPhys?'わんぱく':'しんちょう')+'／努力値：HP252・防御と特防に振り分け（相手パーティの構成で調整）／持ち物：たべのこし／技：回復技＋まもる（残飯回復と様子見）＋設置技＋交代先への負担技'}
+    ],
+    caution:'回復技を覚えない個体なら「受け」ではなく1回だけ受けるクッション止まりで、過信は禁物です。ちょうはつで機能停止するので、攻撃技を最低1本は必須。積みアタッカーの起点にされやすい点も要注意で、流し技や吠える系があれば採用価値が上がります。' };
+}
+if(spe>=100){
+  return { role:'高速サポート・起点役',
+    plan: planHead+' 火力は主役級ではないので、先手で仕事をして味方に繋ぐ役に徹した方が勝てます。',
+    builds:[
+      {name:'HSタスキ起点型', line:'性格：'+(mainPhys?'ようき':'おくびょう')+'／努力値：HP252・素早さ252・'+aEv.replace('252','4')+'／持ち物：きあいのタスキ（確実に1回仕事をする）／技：ステルスロック＋でんじは／おにび＋とんぼがえり／ボルトチェンジ＋一致技'},
+      {name:'おいかぜ始動型（ダブルス寄り）', line:'性格：おくびょう／ようき／努力値：HP252・素早さ252／持ち物：メンタルハーブ or きあいのタスキ／技：おいかぜ＋まもる＋味方を守る技 or 範囲技。味方の鈍足エースを通すための型'}
+    ],
+    caution:'仕事をした後に置物になりやすいので、交代技か捨て身の動きまでセットで。タスキはステルスロックで潰れるので、出す順番は早めが基本です。' };
+}
+if(hp>=95 && def>=90 && spd>=90 && A>=80){
+  return { role:'積み要塞（耐久積みアタッカー）',
+    plan: planHead+' 両耐久が高いので、積み技を安全に使える回数が多いのが最大の強みです。',
+    builds:[
+      {name:'耐久積み型', line:'性格：'+(mainPhys?'いじっぱり':'ひかえめ')+'／努力値：HP252・'+aEv+'・特防4／持ち物：たべのこし／技：'+(mainPhys?'ビルドアップ':'めいそう')+'＋一致技2本＋みがわり or 回復技。みがわりがあれば状態異常も防げる'},
+      {name:'てっぺきボディプレス型（物理寄りの場合）', line:'性格：わんぱく／努力値：HP252・防御252・特防4／持ち物：たべのこし／技：てっぺき＋ボディプレス＋回復技＋一致技。防御をそのまま火力に変える型で、物理受けとエースを兼任'}
+    ],
+    caution:'急所で積みを無視される事故と、どく・やけどでの居座り妨害が弱点。積む前に相手の流し役・不明なアンコール持ちを確認してから動くのが大事です。' };
+}
+if(A>=115){
+  return { role:'一点突破アタッカー',
+    plan: planHead+' 火力だけは一級品です。いかに安全に出して殴らせるかが全てです。',
+    builds:[
+      {name:'こだわりフルアタ型', line:'性格：'+(mainPhys?'いじっぱり':'ひかえめ')+'／努力値：'+aEv+'・HP252 or 素早さ252（構築の補完で決める）／持ち物：'+lock+'／技：一致技2本＋補完技2本。受け先を予測して技を選ぶ読み合いが本体'},
+      {name:'タスキ対面型', line:'性格：'+(mainPhys?'いじっぱり':'ひかえめ')+'／努力値：'+aEv+'・素早さ252・HP4／持ち物：きあいのタスキ／技：一致技＋補完技＋先制技＋積み技 or カウンター系。対面で1体持っていく割り切り型'}
+    ],
+    caution:'耐久か素早さのどちらかが致命的に低いタイプです。おいかぜ・トリックルーム・ステルスロック＋タスキ潰し対策など、出撃サポートなしでの選出は事故の元。' };
+}
+return { role:'役割特化で使うバランス型',
+  plan: planHead+' 正直に言うと、全部中途半端な配分は対戦では一番弱くなりがちです。努力値で役割を1つに絞るのがこの配分の最適解です。',
+  builds:[
+    {name:'アタッカーに寄せる場合', line:'性格：'+(mainPhys?'いじっぱり':'ひかえめ')+' or 最速調整／努力値：'+aEv+'・素早さ252・HP4／持ち物：いのちのたま or たつじんのおび／技：一致技2本＋補完技＋積み技。火力か素早さ、伸ばすのは片方だけに決める'},
+    {name:'耐久に寄せる場合', line:'性格：'+(def>=spd?'わんぱく':'しんちょう')+'／努力値：HP252・'+(def>=spd?'防御252':'特防252')+'／持ち物：たべのこし／技：回復技＋一致技＋状態異常技＋設置技。クッションとして割り切れば十分戦える'}
+  ],
+  caution:'器用貧乏が最大の敵です。パーティに足りない役割（高速枠か受け枠か）を先に決めてから努力値を振ってください。両方やろうとすると、どちらの役割対象にも負けます。' };
+}
+function drawRadar(v){
+var svg=$('radar'); var cxp=120,cyp=120,R=86,max=180;
+var grid='',i,r;
+for(r=1;r<=4;r++){ var pts=[]; for(i=0;i<6;i++){ var a=-Math.PI/2+i*Math.PI/3; pts.push((cxp+Math.cos(a)*R*r/4).toFixed(1)+','+(cyp+Math.sin(a)*R*r/4).toFixed(1));} grid+='<polygon points="'+pts.join(' ')+'" fill="'+(r%2?'rgba(127,140,180,.05)':'none')+'" stroke="var(--line)" stroke-width="1"/>';}
+var axes='',labels='';
+var names=['HP','攻撃','防御','特攻','特防','素早さ'];
+for(i=0;i<6;i++){ var a2=-Math.PI/2+i*Math.PI/3; axes+='<line x1="'+cxp+'" y1="'+cyp+'" x2="'+(cxp+Math.cos(a2)*R)+'" y2="'+(cyp+Math.sin(a2)*R)+'" stroke="var(--line)"/>'; labels+='<text x="'+(cxp+Math.cos(a2)*(R+17))+'" y="'+(cyp+Math.sin(a2)*(R+17)+4)+'" font-size="11.5" font-weight="800" text-anchor="middle" fill="var(--muted)">'+names[i]+'</text>';}
+var pts2=v.map(function(val,i){ var a3=-Math.PI/2+i*Math.PI/3; var rr=Math.min(val,max)/max*R; return (cxp+Math.cos(a3)*rr).toFixed(1)+','+(cyp+Math.sin(a3)*rr).toFixed(1);});
+var dots=pts2.map(function(pt){ var xy=pt.split(','); return '<circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="3.4" fill="#e3a81c" stroke="#fff" stroke-width="1.4"/>';}).join('');
+svg.innerHTML='<defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a36" stop-opacity=".38"/><stop offset="1" stop-color="#e3a81c" stop-opacity=".38"/></linearGradient></defs>'+grid+axes+'<polygon points="'+pts2.join(' ')+'" fill="url(#rg)" stroke="#d92b1c" stroke-width="2.5" stroke-linejoin="round"/>'+dots+labels;
+}
+function finish(){
+state.finished=true; state.landed=false;
+var v=state.results.map(function(r){return r.value;});
+var total=v.reduce(function(a,b){return a+b;},0);
+countUp($('totalNum'), total, 1100);
+var rk=rankOf(total); var badge=$('rankBadge'); badge.textContent=rk.r+' ランク'; badge.style.background=rk.g;
+$('rankNote').textContent=rk.note;
+var ro=roleOf(v);
+$('roleTitle').innerHTML='<span class="rolecap">運用案</span>'+ro.role;
+$('planText').textContent=ro.plan;
+$('buildBox').innerHTML=ro.builds.map(function(b){return '<div class="build"><div class="bname">'+b.name+'</div><div class="bline">'+b.line+'</div></div>';}).join('');
+$('cautionText').textContent=ro.caution?('注意点：'+ro.caution):'';
+var best=null,bd=1e9;
+POKE.forEach(function(p){ var t=p.stats.reduce(function(a,b){return a+b;},0); var d=Math.abs(t-total); if(d<bd){bd=d;best={p:p,t:t};}});
+$('nearText').textContent='合計種族値が一番近い実在ポケモンは No.'+best.p.n+' '+best.p.name+'（合計'+best.t+'）です。';
+var seen={}, cand=[];
+state.results.forEach(function(r){ r.types.forEach(function(t){ if(!seen[t]){seen[t]=1;cand.push(t);}});});
+var tp=$('typePick'); tp.innerHTML='';
+cand.forEach(function(t){
+var b=document.createElement('button'); b.type='button'; b.textContent=t;
+b.addEventListener('click',function(){
+if(b.classList.contains('sel')){ b.classList.remove('sel'); b.style.background=''; b.style.borderColor='';}
+else if(tp.querySelectorAll('.sel').length<2){ b.classList.add('sel'); b.style.background=TYPE_COLORS[t]||'#888'; b.style.borderColor='transparent';}
+else toast('タイプは2つまでです');
+});
+tp.appendChild(b);
+});
+drawRadar(v);
+$('resultPanel').classList.add('show');
+fanfareSnd(); confetti(170, innerWidth/2, innerHeight*0.3, 13);
+mainBtn.disabled=true; setMain('完成','COMPLETE','stop');
+refresh();
+setTimeout(function(){ $('resultPanel').scrollIntoView({behavior:'smooth', block:'start'});},80);
+}
+
+/* ================= misc ================= */
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},2400);}
+mainBtn.addEventListener('click',function(){ ac(); pressSnd(); if(state.spinning) stopSpin(); else if(!state.landed) startSpin();});
+nextBtn.addEventListener('click',next);
+$('resetBtn').addEventListener('click',resetAll);
+$('againBtn').addEventListener('click',function(){ resetAll(); window.scrollTo({top:0,behavior:'smooth'});});
+$('soundBtn').addEventListener('click',function(){
+state.sound=!state.sound;
+$('soundLbl').textContent=state.sound?'SOUND ON':'SOUND OFF';
+this.classList.toggle('muted',!state.sound);
+if(state.sound){ ac(); pressSnd();}
+});
+$('copyBtn').addEventListener('click',function(){
+var name=$('nameIn').value.trim()||'（なまえ未定）';
+var types=[]; $('typePick').querySelectorAll('.sel').forEach(function(b){types.push(b.textContent);});
+var v=state.results.map(function(r){return r.value;});
+var total=v.reduce(function(a,b){return a+b;},0);
+var lines=[''+name+(types.length?'（'+types.join('・')+'タイプ）':'')];
+STATS.forEach(function(s,i){ var r=state.results[i]; lines.push(s.label+': '+r.value+'（No.'+r.dex+' '+r.name+'ゆずり）');});
+lines.push('合計種族値: '+total+'／'+$('rankBadge').textContent);
+var ro2=roleOf(v); lines.push('運用案：'+ro2.role); lines.push(ro2.plan); ro2.builds.forEach(function(b){ lines.push('型例【'+b.name+'】'+b.line); }); if(ro2.caution) lines.push('注意点：'+ro2.caution);
+var text=lines.join('\n');
+if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){toast('結果をコピーしました');},function(){toast('コピーに失敗しました');});}
+else toast('この環境ではコピーできませんでした');
+});
+document.addEventListener('keydown',function(e){
+if(e.code==='Space'&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='BUTTON'){ e.preventDefault(); mainBtn.click();}
+});
+refresh();
+</script>
+</body>
+</html>
