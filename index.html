@@ -6,11 +6,11 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>オリジナルポケモン種族値ルーレット</title>
-<meta name="description" content="図鑑No.1〜1025のルーレットを止めて、そのポケモンの種族値を引き継ぐルーレット。6つの種族値を止めきれば、世界に1匹だけのオリジナルポケモンの完成です。" />
+<meta name="description" content="図鑑No.1から順番に進むカウンターを止めて、そのポケモンの種族値を引き継ぎます。6つの種族値を止めきれば、世界に1匹だけのオリジナルポケモンの完成です。" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="オリジナルポケモン種族値ルーレット" />
 <meta property="og:title" content="オリジナルポケモン種族値ルーレット" />
-<meta property="og:description" content="図鑑No.1〜1025のルーレットを止めて、そのポケモンの種族値を引き継ぐルーレット。6つの種族値を止めきれば、世界に1匹だけのオリジナルポケモンの完成です。" />
+<meta property="og:description" content="図鑑No.1から順番に進むカウンターを止めて、そのポケモンの種族値を引き継ぎます。6つの種族値を止めきれば、世界に1匹だけのオリジナルポケモンの完成です。" />
 <meta property="og:image" content="ogp.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="オリジナルポケモン種族値ルーレットのタイトルと、777と光るルーレット表示" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="オリジナルポケモン種族値ルーレット" />
-<meta name="twitter:description" content="図鑑No.1〜1025のルーレットを止めて、そのポケモンの種族値を引き継ぐルーレット。6つの種族値を止めきれば、世界に1匹だけのオリジナルポケモンの完成です。" />
+<meta name="twitter:description" content="図鑑No.1から順番に進むカウンターを止めて、そのポケモンの種族値を引き継ぎます。6つの種族値を止めきれば、世界に1匹だけのオリジナルポケモンの完成です。" />
 <meta name="twitter:image" content="ogp.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -283,7 +283,7 @@ canvas#confetti{ position:fixed; inset:0; pointer-events:none; z-index:40; }
     <div class="kicker">Base Stats Roulette</div>
     <h1>オリジナルポケモン <span class="accent">種族値ルーレット</span></h1>
     <div class="rule"></div>
-    <p class="lede">図鑑No.1〜1025のルーレットを止めると、その番号のポケモンの種族値をそのまま引き継ぎます。たとえば攻撃を決めるときに<b>777</b>で止まれば、No.777 トゲデマルの攻撃「<b>98</b>」があなたのポケモンの攻撃に。6つの種族値を止めきれば、世界に1匹だけのオリジナルポケモンの完成です。</p>
+    <p class="lede">図鑑No.1から順番に進むカウンターを止めると、その番号のポケモンの種族値をそのまま引き継ぎます。番号は1、2、3…と順番に進むので、狙いの番号が近づいたらストップ。たとえば攻撃を決めるときに<b>777</b>で止まれば、No.777 トゲデマルの攻撃「<b>98</b>」があなたのポケモンの攻撃に。6つの種族値を止めきれば、世界に1匹だけのオリジナルポケモンの完成です。</p>
   </header>
 
   <section class="stage" id="stage" aria-label="ルーレット">
@@ -298,7 +298,7 @@ canvas#confetti{ position:fixed; inset:0; pointer-events:none; z-index:40; }
     <div class="display">
       <div class="dexnum" id="dexNum">???</div>
     </div>
-    <div class="dexname" id="dexName">スタートを押してルーレットを回そう</div>
+    <div class="dexname" id="dexName">スタートを押すと No.1 から順番に進みます</div>
     <div class="burst" id="burst"></div>
     <div class="reveal-card" id="revealCard">
       <div class="artwrap">
@@ -565,8 +565,8 @@ nextBtn.disabled =!(state.landed &&!state.finished);
 nextBtn.textContent = state.idx===5? '結果を見る →': 'つぎの種族値へ →';
 }
 
-/* ================= roulette ================= */
-function randomDex(){ return 1+Math.floor(Math.random()*1025);}
+/* ================= sequential counter (1, 2, 3, ... in order) ================= */
+function nextDex(){ state.current = state.current>=1025 ? 1 : state.current+1; return state.current; }
 function showDex(){
 var p=POKE[state.current-1];
 dexNum.textContent=state.current;
@@ -578,12 +578,13 @@ state.spinning=true; state.landed=false;
 revealCard.className='reveal-card'; revealCard.style.opacity=0;
 dexNum.classList.remove('landed');
 dexNum.style.setProperty('--blur','2.2px');
-dexName.textContent='ルーレット回転中… 狙いを定めてストップ！';
+dexName.textContent='1から順番にカウント中… 狙いの番号でストップ！';
 setMain('ストップ','STOP','stop'); mainBtn.disabled=false;
 nextBtn.disabled=true;
 spinStartSnd();
 clearInterval(state.timer);
-state.timer=setInterval(function(){ state.current=randomDex(); showDex(); tickSnd(0);},34);
+state.current=1; showDex();
+state.timer=setInterval(function(){ nextDex(); showDex(); tickSnd(0);},34);
 }
 function stopSpin(){
 if(!state.spinning) return;
@@ -591,7 +592,7 @@ state.spinning=false;
 clearInterval(state.timer);
 var delay=46, total=0;
 function slow(){
-state.current=randomDex(); showDex();
+nextDex(); showDex();
 var k=Math.min(delay/430,1);
 tickSnd(k);
 dexNum.style.setProperty('--blur',(2.2*(1-k)).toFixed(2)+'px');
@@ -665,7 +666,7 @@ state={ idx:0, results:[null,null,null,null,null,null], spinning:false, landed:f
 revealCard.className='reveal-card'; revealCard.style.opacity=0;
 dexNum.textContent='???'; dexNum.classList.remove('landed');
 dexNum.style.setProperty('--blur','0px');
-dexName.textContent='スタートを押してルーレットを回そう';
+dexName.textContent='スタートを押すと No.1 から順番に進みます';
 setMain('スタート','START','start'); mainBtn.disabled=false;
 $('resultPanel').classList.remove('show');
 refresh();
